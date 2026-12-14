@@ -146,6 +146,7 @@ database/demo/          media for the demo exhibits
 bin/migrate.php         applies pending migrations
 bin/create-admin.php    creates an admin or resets a password
 bin/seed-demo.php       adds or removes the demo exhibits
+bin/narrate.php         generates AI narration for all exhibits
 deploy/                 nginx site template
 config/                 config.example.php; config.php is created on install
 storage/media/          uploaded files (not in git)
@@ -156,6 +157,9 @@ storage/media/          uploaded files (not in git)
 ```bash
 # Reset a password, or add another admin
 sudo php /opt/lostcause/bin/create-admin.php someone@example.com
+
+# Generate AI narration for every exhibit with the saved voice
+sudo php /opt/lostcause/bin/narrate.php            # add --missing to skip ones already done
 
 # Apply migrations by hand
 sudo php /opt/lostcause/bin/migrate.php

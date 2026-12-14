@@ -129,6 +129,50 @@ function admin_ai_test(): void
     json_out(['ok' => false, 'error' => 'Unknown test.'], 400);
 }
 
+/**
+ * Speaks an exhibit's title and description in one language and saves the
+ * audio as that exhibit's narration, replacing any earlier generated one.
+ * Throws AiException when there is nothing to narrate or the provider fails.
+ */
+function generate_narration(array $museum, array $exhibit, string $language): void
+{
+    $translation = exhibit_translations((int) $exhibit['id'])[$language] ?? null;
+    $title = trim((string) ($translation['title'] ?? ''));
+    $description = trim((string) ($translation['description'] ?? ''));
+    if ($description === '') {
+        throw new AiException('There is no description in that language to narrate. Write and save it first.');
+    }
+
+    $audio = ai_speak(settings((int) $museum['id']), ($title !== '' ? $title . ".\n\n" : '') . $description, $language);
+
+    $relativeDir = $exhibit['museum_id'] . '/' . $exhibit['id'];
+    $dir = media_dir() . '/' . $relativeDir;
+    if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+        throw new AiException('The media folder is not writable. Check permissions on ' . media_dir() . '.');
+    }
+    $name = bin2hex(random_bytes(12)) . '.mp3';
+    if (file_put_contents($dir . '/' . $name, $audio) === false) {
+        throw new AiException('The media folder is not writable. Check permissions on ' . media_dir() . '.');
+    }
+    chmod($dir . '/' . $name, 0644);
+
+    // A new narration replaces the previous generated one for this language.
+    $old = q("SELECT id, file_path FROM media_assets WHERE exhibit_id = ? AND language = ? AND source = 'tts'", [$exhibit['id'], $language])->fetchAll();
+    foreach ($old as $asset) {
+        q('DELETE FROM media_assets WHERE id = ?', [$asset['id']]);
+        @unlink(media_dir() . '/' . $asset['file_path']);
+    }
+    $previous = ui_language();
+    ui_language($language);
+    $caption = t('narration');
+    ui_language($previous);
+    q(
+        "INSERT INTO media_assets (exhibit_id, type, language, caption, file_path, mime, size_bytes, sort_order, source)
+         VALUES (?, 'audio', ?, ?, ?, 'audio/mpeg', ?, -1, 'tts')",
+        [$exhibit['id'], $language, $caption, $relativeDir . '/' . $name, strlen($audio)]
+    );
+}
+
 /** POST /admin/exhibits/{id}/narration: speak the exhibit text in one language. */
 function admin_narration(string $id): void
 {
@@ -140,44 +184,12 @@ function admin_narration(string $id): void
     if (!isset($languages[$language])) {
         redirect($back);
     }
-
-    $translation = exhibit_translations((int) $exhibit['id'])[$language] ?? null;
-    $title = trim((string) ($translation['title'] ?? ''));
-    $description = trim((string) ($translation['description'] ?? ''));
-    if ($description === '') {
-        flash('There is no ' . $languages[$language] . ' description to narrate. Write and save it first.', 'error');
-        redirect($back);
-    }
-
     try {
-        $audio = ai_speak(settings((int) $museum['id']), ($title !== '' ? $title . ".\n\n" : '') . $description, $language);
+        generate_narration($museum, $exhibit, $language);
     } catch (AiException $error) {
-        flash('Narration was not generated. ' . $error->getMessage(), 'error');
+        flash($languages[$language] . ' narration was not generated. ' . $error->getMessage(), 'error');
         redirect($back);
     }
-
-    $relativeDir = $exhibit['museum_id'] . '/' . $exhibit['id'];
-    $dir = media_dir() . '/' . $relativeDir;
-    if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-        flash('The media folder is not writable. Check permissions on ' . media_dir() . '.', 'error');
-        redirect($back);
-    }
-    $name = bin2hex(random_bytes(12)) . '.mp3';
-    file_put_contents($dir . '/' . $name, $audio);
-    chmod($dir . '/' . $name, 0644);
-
-    // A new narration replaces the previous generated one for this language.
-    $old = q("SELECT id, file_path FROM media_assets WHERE exhibit_id = ? AND language = ? AND source = 'tts'", [$exhibit['id'], $language])->fetchAll();
-    foreach ($old as $asset) {
-        q('DELETE FROM media_assets WHERE id = ?', [$asset['id']]);
-        @unlink(media_dir() . '/' . $asset['file_path']);
-    }
-    ui_language($language);
-    q(
-        "INSERT INTO media_assets (exhibit_id, type, language, caption, file_path, mime, size_bytes, sort_order, source)
-         VALUES (?, 'audio', ?, ?, ?, 'audio/mpeg', ?, -1, 'tts')",
-        [$exhibit['id'], $language, t('narration'), $relativeDir . '/' . $name, strlen($audio)]
-    );
     flash($languages[$language] . ' narration generated.');
     redirect($back);
 }
