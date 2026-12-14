@@ -17,7 +17,7 @@
     </nav>
     <form method="post" action="/admin/logout" class="logout">
         <?= csrf_field() ?>
-        <span class="who"><?= e($user['name'] ?: $user['email']) ?></span>
+        <a class="who<?= $nav === 'account' ? ' active' : '' ?>" href="/admin/account" title="Account and password"><?= e($user['name'] ?: $user['email']) ?></a>
         <button class="link">Sign out</button>
     </form>
 </header>

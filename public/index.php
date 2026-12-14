@@ -36,6 +36,8 @@ $routes = [
     ['POST', '#^/admin/exhibits/(\d+)/media$#',          'admin_media_upload',   true],
     ['POST', '#^/admin/exhibits/(\d+)/media/(\d+)/delete$#', 'admin_media_delete', true],
 
+    ['GET',  '#^/admin/account$#',                       'admin_account',        true],
+    ['POST', '#^/admin/account$#',                       'admin_account_save',   true],
     ['GET',  '#^/admin/qr$#',                            'admin_qr',             true],
     ['GET',  '#^/admin/settings$#',                      'admin_settings',       true],
     ['POST', '#^/admin/settings$#',                      'admin_settings_save',  true],

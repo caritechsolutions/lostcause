@@ -229,7 +229,11 @@ summary() {
     echo "------------------------------------------------------------"
     echo " Lost Cause is installed."
     echo
-    echo " Admin:   http://${ip:-<server address>}/admin"
+    if [ "$SERVER_NAME" != "_" ] && [ -n "$TRUSTED_PROXY" ]; then
+        echo " Admin:   https://${SERVER_NAME}/admin"
+    else
+        echo " Admin:   http://${ip:-<server address>}/admin"
+    fi
     if [ "${NEW_ADMIN:-0}" = "1" ]; then
         echo " Email:   ${ADMIN_EMAIL}"
         echo " $(grep '^Password:' "$CREDENTIALS_FILE")"

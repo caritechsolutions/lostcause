@@ -62,7 +62,7 @@ database migrations and restarts the services. The database,
 
 ## What works today
 
-- Admin sign-in, with failed attempts throttled per address.
+- Admin sign-in, with failed attempts throttled per address, and a change-password page.
 - Exhibits: title and description per language, location, order, draft or
   published.
 - Media per exhibit: MP4/WebM video, JPG/PNG/WebP images, MP3/M4A/WAV/OGG

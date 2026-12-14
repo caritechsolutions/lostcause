@@ -45,7 +45,8 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; ove
 .topbar nav a { padding: 0.35rem 0.75rem; border-radius: 6px; opacity: 0.8; }
 .topbar nav a:hover, .topbar nav a.active { opacity: 1; background: rgba(255, 255, 255, 0.14); }
 .logout { display: flex; align-items: center; gap: 0.75rem; }
-.logout .who { opacity: 0.75; font-size: 0.9rem; }
+.logout .who { opacity: 0.8; font-size: 0.9rem; text-decoration: underline; }
+.logout .who:hover, .logout .who.active { opacity: 1; }
 .logout .link { color: #fff; }
 
 .page { max-width: 960px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; display: grid; gap: 1.25rem; }
@@ -143,3 +144,4 @@ tbody tr:last-child td { border-bottom: 0; }
     .qr-card { border: 1px solid #999; }
 }
 [hidden] { display: none !important; }
+.form-narrow { max-width: 460px; }

@@ -65,6 +65,41 @@ function admin_logout(): void
     redirect('/admin/login');
 }
 
+// ------------------------------------------------------------- account ---
+
+const PASSWORD_MIN_LENGTH = 10;
+
+function admin_account(): void
+{
+    render('admin/account', ['museum' => current_museum(), 'user' => current_user(), 'nav' => 'account']);
+}
+
+function admin_account_save(): void
+{
+    $user = require_login();
+    $current = (string) ($_POST['current_password'] ?? '');
+    $new = (string) ($_POST['new_password'] ?? '');
+    $confirm = (string) ($_POST['confirm_password'] ?? '');
+
+    $hash = (string) q('SELECT password_hash FROM users WHERE id = ?', [$user['id']])->fetchColumn();
+    $error = match (true) {
+        !password_verify($current, $hash)       => 'Your current password is incorrect.',
+        strlen($new) < PASSWORD_MIN_LENGTH      => 'The new password must be at least ' . PASSWORD_MIN_LENGTH . ' characters.',
+        $new !== $confirm                       => 'The new password and its confirmation do not match.',
+        $new === $current                       => 'The new password must be different from the current one.',
+        default                                 => null,
+    };
+    if ($error !== null) {
+        flash($error, 'error');
+        redirect('/admin/account');
+    }
+
+    q('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($new, PASSWORD_DEFAULT), $user['id']]);
+    session_regenerate_id(true);
+    flash('Password changed.');
+    redirect('/admin/account');
+}
+
 // ------------------------------------------------------------ exhibits ---
 
 function find_exhibit(int $id): array
