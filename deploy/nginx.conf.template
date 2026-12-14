@@ -13,6 +13,9 @@ server {
     # Videos are uploaded through the admin, so allow large request bodies.
     client_max_body_size __MAX_UPLOAD_MB__m;
 
+    gzip on;
+    gzip_types text/css application/javascript image/svg+xml;
+
     # Uploaded media: served straight from disk (with range requests, which
     # phones need to seek in video). Nothing in here is ever executed.
     location ^~ /media/ {

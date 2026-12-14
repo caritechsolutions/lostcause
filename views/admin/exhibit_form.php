@@ -99,6 +99,27 @@ $action = $isNew ? '/admin/exhibits' : '/admin/exhibits/' . (int) $exhibit['id']
         </form>
     </section>
 
+    <section class="card stack" id="quiz">
+        <div class="page-head">
+            <h2>Quiz</h2>
+            <a class="btn" href="/admin/exhibits/<?= (int) $exhibit['id'] ?>/questions/new">Add question</a>
+        </div>
+        <?php if (!$questions): ?>
+            <p class="muted">No questions yet. Visitors see a quiz button on this exhibit once it has at least one question.</p>
+        <?php else: ?>
+            <ol class="question-list">
+                <?php foreach ($questions as $question): ?>
+                    <li>
+                        <a href="/admin/exhibits/<?= (int) $exhibit['id'] ?>/questions/<?= (int) $question['id'] ?>"><?= e($question['prompt'] ?: 'Untitled question') ?></a>
+                        <span class="muted">
+                            <?= e(QUIZ_TYPES[$question['type']]) ?> · <?= count($question['options']) ?> answers · <?= (int) $question['points'] ?> points
+                        </span>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+        <?php endif; ?>
+    </section>
+
     <section class="card qr-single">
         <div>
             <h2>QR code</h2>

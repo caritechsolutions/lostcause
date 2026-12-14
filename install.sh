@@ -19,6 +19,8 @@
 #   TRUSTED_PROXY   address of the reverse proxy in front of this server,
 #                   e.g. Nginx Proxy Manager. Comma-separated IPs or CIDRs.
 #                   Set it so the server sees visitors' real addresses.
+#   DEMO_DATA       set to 1 to add three sample exhibits with media and
+#                   quizzes (remove later: php bin/seed-demo.php --remove)
 #   BRANCH          git branch to install            (default main)
 #   APP_DIR         install location                 (default /opt/lostcause)
 
@@ -45,6 +47,7 @@ fi
 SERVER_NAME="${SERVER_NAME:-_}"
 MAX_UPLOAD_MB="${MAX_UPLOAD_MB:-512}"
 TRUSTED_PROXY="${TRUSTED_PROXY:-}"
+DEMO_DATA="${DEMO_DATA:-0}"
 DB_NAME="lostcause"
 DB_USER="lostcause"
 CREDENTIALS_FILE="/root/lostcause-admin.txt"
@@ -163,6 +166,7 @@ upload_max_filesize = ${MAX_UPLOAD_MB}M
 post_max_size = $((MAX_UPLOAD_MB + 16))M
 max_execution_time = 600
 max_input_time = 600
+session.gc_maxlifetime = 28800
 expose_php = Off
 INI
     svc_enable "$PHP_FPM"
@@ -222,6 +226,14 @@ create_first_admin() {
     NEW_ADMIN=1
 }
 
+seed_demo_data() {
+    if [ "$DEMO_DATA" != "1" ]; then
+        return
+    fi
+    say "Adding demo exhibits"
+    php "${APP_DIR}/bin/seed-demo.php"
+}
+
 summary() {
     local ip
     ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
@@ -262,6 +274,7 @@ main() {
     save_settings
     migrate_database
     create_first_admin
+    seed_demo_data
     summary
 }
 

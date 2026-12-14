@@ -85,7 +85,7 @@ function redirect(string $path): never
 function not_found(): never
 {
     http_response_code(404);
-    render('site/message', ['title' => 'Not found', 'message' => 'That page does not exist.'], 'site/layout');
+    render('site/message', ['title' => 'Not found', 'heading' => 'Not found', 'message' => 'That page does not exist.'], 'site/layout');
     exit;
 }
 
@@ -125,6 +125,7 @@ function csrf_check(): void
         http_response_code(419);
         render('site/message', [
             'title'   => 'Session expired',
+            'heading' => 'Session expired',
             'message' => 'Please go back, reload the page and try again.',
         ], 'site/layout');
         exit;

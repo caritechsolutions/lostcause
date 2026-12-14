@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-// Admin: sign-in, exhibits, media, QR codes, museum settings.
+// Admin: sign-in, exhibits, media, quizzes, QR codes, museum settings.
+
+require_once __DIR__ . '/quiz.php';
 
 // Uploads are accepted by detected content type, never by file extension.
 const MEDIA_TYPES = [
@@ -159,6 +161,7 @@ function admin_exhibit_new(): void
         'exhibit'      => ['id' => null, 'code' => '', 'location' => '', 'sort_order' => 0, 'status' => 'draft'],
         'translations' => [],
         'media'        => [],
+        'questions'    => [],
         'nav'          => 'exhibits',
     ]);
 }
@@ -173,6 +176,7 @@ function admin_exhibit_edit(string $id): void
         'exhibit'      => $exhibit,
         'translations' => exhibit_translations((int) $exhibit['id']),
         'media'        => q('SELECT * FROM media_assets WHERE exhibit_id = ? ORDER BY sort_order, id', [$exhibit['id']])->fetchAll(),
+        'questions'    => quiz_questions((int) $exhibit['id'], $museum['default_language'], $museum['default_language']),
         'nav'          => 'exhibits',
     ]);
 }
@@ -307,6 +311,126 @@ function admin_media_delete(string $id, string $mediaId): void
     redirect('/admin/exhibits/' . $exhibit['id'] . '#media');
 }
 
+// ---------------------------------------------------------------- quiz ---
+
+/** One question with every language's text, for the edit form. */
+function admin_question_data(int $questionId, int $exhibitId): ?array
+{
+    $question = q('SELECT * FROM quiz_questions WHERE id = ? AND exhibit_id = ?', [$questionId, $exhibitId])->fetch();
+    if (!$question) {
+        return null;
+    }
+    $question['prompts'] = q('SELECT language, prompt FROM quiz_question_translations WHERE question_id = ?', [$questionId])->fetchAll(PDO::FETCH_KEY_PAIR);
+    $question['options'] = [];
+    foreach (q('SELECT id, is_correct FROM quiz_options WHERE question_id = ? ORDER BY sort_order, id', [$questionId]) as $option) {
+        $question['options'][] = [
+            'correct' => (bool) $option['is_correct'],
+            'labels'  => q('SELECT language, label FROM quiz_option_translations WHERE option_id = ?', [$option['id']])->fetchAll(PDO::FETCH_KEY_PAIR),
+        ];
+    }
+    return $question;
+}
+
+function admin_question_form(string $id, ?string $questionId = null): void
+{
+    $museum = current_museum();
+    $exhibit = find_exhibit((int) $id);
+    if ($questionId !== null) {
+        $question = admin_question_data((int) $questionId, (int) $exhibit['id']) ?? not_found();
+    } else {
+        $next = (int) q('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM quiz_questions WHERE exhibit_id = ?', [$exhibit['id']])->fetchColumn();
+        $question = ['id' => null, 'type' => 'single', 'points' => 10, 'sort_order' => $next, 'prompts' => [], 'options' => []];
+    }
+    // After a validation error, show what the admin typed, not the saved state.
+    if (isset($_SESSION['question_draft'])) {
+        $draft = $_SESSION['question_draft'];
+        unset($_SESSION['question_draft']);
+        $correctRows = array_map('intval', (array) ($draft['correct'] ?? []));
+        $question['type'] = isset(QUIZ_TYPES[$draft['type'] ?? '']) ? $draft['type'] : 'single';
+        $question['points'] = (int) ($draft['points'] ?? 10);
+        $question['sort_order'] = (int) ($draft['sort_order'] ?? 0);
+        $question['prompts'] = array_map('strval', (array) ($draft['prompt'] ?? []));
+        $question['options'] = [];
+        for ($row = 0; $row < QUIZ_MAX_OPTIONS; $row++) {
+            $question['options'][] = [
+                'correct' => in_array($row, $correctRows, true),
+                'labels'  => array_map('strval', (array) ($draft['label'][$row] ?? [])),
+            ];
+        }
+    }
+    render('admin/question_form', [
+        'museum'    => $museum,
+        'languages' => museum_languages($museum),
+        'exhibit'   => $exhibit,
+        'exhibitTitle' => exhibit_translations((int) $exhibit['id'])[$museum['default_language']]['title'] ?? '',
+        'question'  => $question,
+        'nav'       => 'exhibits',
+    ]);
+}
+
+function admin_question_save(string $id, ?string $questionId = null): void
+{
+    $museum = current_museum();
+    $languages = museum_languages($museum);
+    $default = $museum['default_language'];
+    $exhibit = find_exhibit((int) $id);
+    if ($questionId !== null && !admin_question_data((int) $questionId, (int) $exhibit['id'])) {
+        not_found();
+    }
+    $formUrl = '/admin/exhibits/' . $exhibit['id'] . '/questions/' . ($questionId ?? 'new');
+
+    $type = isset(QUIZ_TYPES[$_POST['type'] ?? '']) ? $_POST['type'] : 'single';
+    $prompts = [];
+    foreach ($languages as $code => $name) {
+        $prompts[$code] = trim((string) ($_POST['prompt'][$code] ?? ''));
+    }
+
+    // Option rows left empty in the default language are ignored.
+    $options = [];
+    $correctRows = array_map('intval', (array) ($_POST['correct'] ?? []));
+    for ($row = 0; $row < QUIZ_MAX_OPTIONS; $row++) {
+        $labels = [];
+        foreach ($languages as $code => $name) {
+            $labels[$code] = mb_substr(trim((string) ($_POST['label'][$row][$code] ?? '')), 0, 255);
+        }
+        if ($labels[$default] !== '') {
+            $options[] = ['correct' => in_array($row, $correctRows, true), 'labels' => $labels];
+        }
+    }
+    $correctCount = count(array_filter($options, fn ($option) => $option['correct']));
+
+    $error = match (true) {
+        $prompts[$default] === ''                  => 'Write the question in ' . $languages[$default] . '.',
+        count($options) < 2                        => 'Add at least two answers in ' . $languages[$default] . '.',
+        $correctCount === 0                        => 'Mark at least one answer as correct.',
+        $type === 'single' && $correctCount !== 1  => 'A question with one correct answer needs exactly one answer marked correct. Choose "Several correct answers" to mark more.',
+        default                                    => null,
+    };
+    if ($error !== null) {
+        flash($error, 'error');
+        $_SESSION['question_draft'] = $_POST;
+        redirect($formUrl);
+    }
+
+    quiz_save_question((int) $exhibit['id'], $questionId !== null ? (int) $questionId : null, [
+        'type'       => $type,
+        'points'     => max(0, min(1000, (int) ($_POST['points'] ?? 10))),
+        'sort_order' => (int) ($_POST['sort_order'] ?? 0),
+        'prompts'    => $prompts,
+        'options'    => $options,
+    ]);
+    flash('Question saved.');
+    redirect('/admin/exhibits/' . $exhibit['id'] . '#quiz');
+}
+
+function admin_question_delete(string $id, string $questionId): void
+{
+    $exhibit = find_exhibit((int) $id);
+    q('DELETE FROM quiz_questions WHERE id = ? AND exhibit_id = ?', [(int) $questionId, $exhibit['id']]);
+    flash('Question deleted.');
+    redirect('/admin/exhibits/' . $exhibit['id'] . '#quiz');
+}
+
 // ------------------------------------------------------------ QR codes ---
 
 /** Address visitors' devices use to reach the tour; falls back to this host. */
@@ -376,9 +500,12 @@ function admin_settings_save(): void
         array_unshift($enabled, $default);
     }
 
+    $showList = !empty($_POST['show_exhibit_list']) ? 1 : 0;
+    $scoreDisplay = ($_POST['score_display'] ?? '') === 'quiz_end' ? 'quiz_end' : 'always';
+
     q(
-        'UPDATE museums SET name = ?, public_url = ?, default_language = ?, languages = ? WHERE id = ?',
-        [$name, $publicUrl, $default, implode(',', $enabled), $museum['id']]
+        'UPDATE museums SET name = ?, public_url = ?, default_language = ?, languages = ?, show_exhibit_list = ?, score_display = ? WHERE id = ?',
+        [$name, $publicUrl, $default, implode(',', $enabled), $showList, $scoreDisplay, $museum['id']]
     );
     flash('Settings saved.');
     redirect('/admin/settings');

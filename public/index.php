@@ -12,16 +12,26 @@ header('X-Frame-Options: DENY');
 header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'");
 
-boot_session();
-
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $path = rawurldecode((string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'));
 $path = $path === '/' ? '/' : rtrim($path, '/');
+$isAdmin = $path === '/admin' || str_starts_with($path, '/admin/');
 
-// [method, pattern, handler, needs sign-in]
+// Only the admin uses PHP sessions. Visitors are tracked by their own
+// cookie (see src/site.php) so a long video cannot time their tour out.
+if ($isAdmin) {
+    boot_session();
+}
+
+// [method, pattern, handler, needs admin sign-in]
 $routes = [
     ['GET',  '#^/$#',                                    'site_home',            false],
+    ['GET',  '#^/tour$#',                                'site_tour',            false],
+    ['GET',  '#^/go$#',                                  'site_go',              false],
+    ['GET',  '#^/scan$#',                                'site_scan',            false],
     ['GET',  '#^/e/([A-Za-z0-9]{4,16})$#',               'site_exhibit',         false],
+    ['GET',  '#^/e/([A-Za-z0-9]{4,16})/quiz$#',          'site_quiz',            false],
+    ['POST', '#^/e/([A-Za-z0-9]{4,16})/quiz$#',          'site_quiz_answer',     false],
 
     ['GET',  '#^/admin/login$#',                         'admin_login_form',     false],
     ['POST', '#^/admin/login$#',                         'admin_login',          false],
@@ -35,6 +45,11 @@ $routes = [
     ['POST', '#^/admin/exhibits/(\d+)/delete$#',         'admin_exhibit_delete', true],
     ['POST', '#^/admin/exhibits/(\d+)/media$#',          'admin_media_upload',   true],
     ['POST', '#^/admin/exhibits/(\d+)/media/(\d+)/delete$#', 'admin_media_delete', true],
+    ['GET',  '#^/admin/exhibits/(\d+)/questions/new$#',  'admin_question_form',  true],
+    ['POST', '#^/admin/exhibits/(\d+)/questions/new$#',  'admin_question_save',  true],
+    ['GET',  '#^/admin/exhibits/(\d+)/questions/(\d+)$#', 'admin_question_form', true],
+    ['POST', '#^/admin/exhibits/(\d+)/questions/(\d+)$#', 'admin_question_save', true],
+    ['POST', '#^/admin/exhibits/(\d+)/questions/(\d+)/delete$#', 'admin_question_delete', true],
 
     ['GET',  '#^/admin/account$#',                       'admin_account',        true],
     ['POST', '#^/admin/account$#',                       'admin_account_save',   true],
@@ -50,7 +65,9 @@ foreach ($routes as [$routeMethod, $pattern, $handler, $needsLogin]) {
     if ($needsLogin) {
         require_login();
     }
-    if ($method === 'POST') {
+    // Admin forms carry a session token. Visitor forms check their own
+    // token inside the handler.
+    if ($method === 'POST' && $isAdmin) {
         // A body larger than post_max_size arrives with $_POST and $_FILES
         // both empty, so report it as an oversized upload, not a bad token.
         if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {

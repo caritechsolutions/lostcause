@@ -1,14 +1,3 @@
-<header class="bar">
-    <span class="museum"><?= e($museum['name']) ?></span>
-    <?php if (count($languages) > 1): ?>
-        <nav class="langs" aria-label="Language">
-            <?php foreach ($languages as $code => $name): ?>
-                <a href="?lang=<?= e($code) ?>" lang="<?= e($code) ?>" <?= $code === $language ? 'aria-current="true"' : '' ?>><?= e($name) ?></a>
-            <?php endforeach; ?>
-        </nav>
-    <?php endif; ?>
-</header>
-
 <main class="exhibit">
     <?php if ($exhibit['location'] !== ''): ?><p class="location"><?= e($exhibit['location']) ?></p><?php endif; ?>
     <h1><?= e($text['title']) ?></h1>
@@ -37,4 +26,13 @@
             <?php if ($asset['caption'] !== ''): ?><figcaption><?= e($asset['caption']) ?></figcaption><?php endif; ?>
         </figure>
     <?php endforeach; ?>
+
+    <nav class="next-steps">
+        <?php if ($hasQuiz && !$quizDone): ?>
+            <a class="btn btn-primary btn-big" href="/e/<?= e($exhibit['code']) ?>/quiz"><?= e(t('take_quiz')) ?></a>
+        <?php elseif ($hasQuiz): ?>
+            <a class="btn btn-big" href="/e/<?= e($exhibit['code']) ?>/quiz"><?= e(t('quiz_done')) ?> ✓</a>
+        <?php endif; ?>
+        <a class="btn btn-big <?= $hasQuiz && !$quizDone ? '' : 'btn-primary' ?>" href="/scan"><?= e(t('scan_next')) ?></a>
+    </nav>
 </main>

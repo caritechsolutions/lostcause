@@ -33,6 +33,7 @@ The installer prints the admin sign-in details at the end and saves them in
 | `SERVER_NAME` | `_` (any) | Hostname nginx answers to |
 | `MAX_UPLOAD_MB` | `512` | Largest media upload |
 | `TRUSTED_PROXY` | none | Address of a reverse proxy in front of the server (comma-separated IPs or CIDRs) |
+| `DEMO_DATA` | `0` | Set to `1` to add three sample exhibits with media and quizzes |
 | `BRANCH` | `main` | Git branch to install |
 | `APP_DIR` | `/opt/lostcause` | Install location |
 
@@ -62,34 +63,58 @@ database migrations and restarts the services. The database,
 
 ## What works today
 
-- Admin sign-in, with failed attempts throttled per address, and a change-password page.
+Admin
+- Sign-in, with failed attempts throttled per address, and a change-password page.
 - Exhibits: title and description per language, location, order, draft or
   published.
 - Media per exhibit: MP4/WebM video, JPG/PNG/WebP images, MP3/M4A/WAV/OGG
   audio. A file can be shown in all languages or one.
+- Quiz per exhibit: questions with one or several correct answers, points
+  per question, text per language.
 - A QR code per exhibit and a printable sheet of all of them.
-- Museum settings: name, tour address, languages.
-- Visitor page at `/e/<code>` with a language switcher.
+- Settings: museum name, tour address, languages, whether visitors see an
+  exhibit list, and when the quiz score is shown.
+
+Visitor
+- Welcome page with language choice (English, Spanish and French interface).
+- Tour page: scan button, typed-code entry, progress, optional exhibit list.
+- In-page QR scanner using the device camera. Needs HTTPS.
+- Exhibit page with video, narration, text and photos.
+- Quiz, marked on the server. One answer per question per visitor.
+- Visitors are anonymous: a random cookie that lasts 12 hours.
+
+## Demo data
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/caritechsolutions/lostcause/main/install.sh | sudo DEMO_DATA=1 bash
+```
+
+adds three published sample exhibits with pictures, a short video,
+placeholder narration and quizzes in English and Spanish. Remove them with
+`sudo php /opt/lostcause/bin/seed-demo.php --remove`; exhibits made in the
+admin are not touched.
 
 ## Roadmap
 
 1. ~~Server, admin, exhibits, media, QR codes~~
-2. Visitor app: in-page QR scanning, tour flow, quizzes
+2. ~~Visitor app: in-page QR scanning, tour flow, quizzes~~
 3. Access codes and MikroTik hotspot: one code opens the Wi-Fi and the tour
 4. AI guide: voice or typed question in, grounded answer out as audio and text
 5. Central cloud admin, content sync to museum servers, analytics
-6. HTTPS with Let's Encrypt on the museum's tour domain
 
 ## Layout
 
 ```
 install.sh              installer and updater
 public/                 web root: index.php (front controller), assets
-src/                    lib.php (helpers), admin.php, site.php
+src/                    lib.php (helpers), admin.php, site.php (visitor tour),
+                        quiz.php, i18n.php (visitor interface text)
 views/                  page templates
 database/migrations/    numbered .sql files, applied in order
+database/demo/          media for the demo exhibits
 bin/migrate.php         applies pending migrations
 bin/create-admin.php    creates an admin or resets a password
+bin/seed-demo.php       adds or removes the demo exhibits
 deploy/                 nginx site template
 config/                 config.example.php; config.php is created on install
 storage/media/          uploaded files (not in git)
@@ -108,4 +133,5 @@ sudo php /opt/lostcause/bin/migrate.php
 ## Third-party code
 
 `public/assets/vendor/qrcode.js` is QR Code Generator for JavaScript by
-Kazuhiko Arase, MIT licence.
+Kazuhiko Arase, MIT licence. `public/assets/vendor/jsQR.js` is jsQR by
+Cosmo Wolfe, Apache 2.0 licence.
