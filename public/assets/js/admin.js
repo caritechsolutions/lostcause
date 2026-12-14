@@ -53,6 +53,94 @@
         });
     });
 
+    // Forms that take a while (narration) show that they are working.
+    document.querySelectorAll('form[data-busy]').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            var button = form.querySelector('button');
+            button.textContent = form.dataset.busy;
+            window.setTimeout(function () { button.disabled = true; }, 0);
+        });
+    });
+
+    // ---- Admin > AI: load model and voice lists, run connection tests ----
+    var page = document.querySelector('main[data-csrf]');
+    document.querySelectorAll('section[data-job]').forEach(function (section) {
+        var job = section.dataset.job;
+        var result = section.querySelector('[data-result]');
+        var provider = section.querySelector('[data-provider]');
+
+        function report(message, ok) {
+            result.textContent = message;
+            result.className = ok === undefined ? 'muted' : (ok ? 'flash flash-ok' : 'flash flash-error');
+        }
+
+        function call(url, options) {
+            report('Working…');
+            return fetch(url, options)
+                .then(function (response) { return response.json(); })
+                .catch(function () { return { ok: false, error: 'The server did not answer. Try again.' }; });
+        }
+
+        function fill(list, options) {
+            list.textContent = '';
+            options.forEach(function (option) {
+                var element = document.createElement('option');
+                element.value = option.value;
+                if (option.label !== option.value) {
+                    element.label = option.label;
+                    element.textContent = option.label;
+                }
+                list.appendChild(element);
+            });
+        }
+
+        section.querySelector('[data-load-models]').addEventListener('click', function () {
+            if (!provider.value) {
+                report('Choose a provider first.', false);
+                return;
+            }
+            call('/admin/ai/options?kind=models&job=' + job + '&provider=' + encodeURIComponent(provider.value)).then(function (data) {
+                if (!data.ok) {
+                    report(data.error, false);
+                    return;
+                }
+                fill(section.querySelector('datalist[id^="models-"]'), data.options);
+                report(data.options.length + ' models loaded. Click the Model box to choose one.', true);
+            });
+        });
+
+        var voices = section.querySelector('[data-load-voices]');
+        if (voices) {
+            voices.addEventListener('click', function () {
+                call('/admin/ai/options?kind=voices').then(function (data) {
+                    if (!data.ok) {
+                        report(data.error, false);
+                        return;
+                    }
+                    fill(document.getElementById('voices'), data.options);
+                    report(data.options.length + ' voices loaded. Click a Voice box to choose one.', true);
+                });
+            });
+        }
+
+        section.querySelector('[data-test]').addEventListener('click', function () {
+            var body = new FormData();
+            body.append('_csrf', page.dataset.csrf);
+            body.append('job', job);
+            call('/admin/ai/test', { method: 'POST', body: body }).then(function (data) {
+                report(data.ok ? data.message : data.error, !!data.ok);
+                if (data.ok && data.audio) {
+                    var bytes = Uint8Array.from(atob(data.audio), function (c) { return c.charCodeAt(0); });
+                    var player = document.getElementById('ai-test-audio');
+                    player.src = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+                    player.hidden = false;
+                    player.controls = true;
+                    player.play().catch(function () {});
+                }
+            });
+        });
+    });
+
     document.querySelectorAll('[data-print]').forEach(function (button) {
         button.addEventListener('click', function () { window.print(); });
     });

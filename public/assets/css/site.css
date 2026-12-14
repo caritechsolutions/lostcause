@@ -177,3 +177,29 @@ legend { padding: 0; margin-bottom: 0.4rem; }
 @media (prefers-reduced-motion: no-preference) {
     .btn, .option { transition: background-color 0.15s, border-color 0.15s; }
 }
+
+/* ---- ask the guide ---- */
+.guide { display: grid; gap: 0.8rem; padding: 1.1rem; border-radius: var(--radius); background: var(--soft); }
+.guide-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.guide-log:empty { display: none; }
+.guide-log li { display: grid; gap: 0.4rem; }
+.guide-q, .guide-a { padding: 0.7rem 0.9rem; border-radius: var(--radius); overflow-wrap: anywhere; }
+.guide-q { background: #fff; border: 1px solid var(--line); }
+.guide-a { background: #e3f1f0; }
+.who { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.guide-status { font-weight: 600; }
+.guide-form { display: flex; gap: 0.5rem; }
+.guide-form input {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0.5rem 0.8rem;
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+    border: 2px solid #b9c3cc;
+    border-radius: var(--radius);
+}
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn.recording { color: #fff; background: #b3261e; border-color: #b3261e; }
+[hidden] { display: none !important; }

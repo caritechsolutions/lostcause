@@ -16,6 +16,7 @@
     <nav>
         <a href="/admin" class="<?= $nav === 'exhibits' ? 'active' : '' ?>">Exhibits</a>
         <a href="/admin/qr" class="<?= $nav === 'qr' ? 'active' : '' ?>">QR codes</a>
+        <a href="/admin/ai" class="<?= $nav === 'ai' ? 'active' : '' ?>">AI</a>
         <a href="/admin/settings" class="<?= $nav === 'settings' ? 'active' : '' ?>">Settings</a>
     </nav>
     <form method="post" action="/admin/logout" class="logout">
@@ -24,7 +25,7 @@
         <button class="link">Sign out</button>
     </form>
 </header>
-<main class="page">
+<main class="page" data-csrf="<?= e(csrf_token()) ?>">
     <?php foreach (take_flashes() as $flash): ?>
         <p class="flash flash-<?= e($flash['type']) ?>" role="status"><?= e($flash['message']) ?></p>
     <?php endforeach; ?>

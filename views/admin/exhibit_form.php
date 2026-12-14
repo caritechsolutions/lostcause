@@ -24,7 +24,7 @@ $action = $isNew ? '/admin/exhibits' : '/admin/exhibits/' . (int) $exhibit['id']
         </label>
     </div>
 
-    <?php foreach ($languages as $code => $name): $t = $translations[$code] ?? ['title' => '', 'description' => '']; ?>
+    <?php foreach ($languages as $code => $name): $t = $translations[$code] ?? ['title' => '', 'description' => '', 'knowledge' => '']; ?>
         <fieldset>
             <legend><?= e($name) ?><?= $code === $museum['default_language'] ? ' (default)' : '' ?></legend>
             <label>Title
@@ -33,6 +33,10 @@ $action = $isNew ? '/admin/exhibits' : '/admin/exhibits/' . (int) $exhibit['id']
             </label>
             <label>Description
                 <textarea name="description[<?= e($code) ?>]" rows="6"><?= e($t['description']) ?></textarea>
+            </label>
+            <label>Guide knowledge
+                <textarea name="knowledge[<?= e($code) ?>]" rows="3" placeholder="Extra approved facts the AI guide may use to answer questions"><?= e($t['knowledge'] ?? '') ?></textarea>
+                <span class="hint">Not shown to visitors. The guide answers only from the description and these facts.</span>
             </label>
         </fieldset>
     <?php endforeach; ?>
@@ -59,7 +63,7 @@ $action = $isNew ? '/admin/exhibits' : '/admin/exhibits/' . (int) $exhibit['id']
                         <div class="media-meta">
                             <a href="<?= e(media_url($asset)) ?>" target="_blank" rel="noopener"><?= e($asset['caption'] ?: basename($asset['file_path'])) ?></a>
                             <span class="muted">
-                                <?= e(ucfirst($asset['type'])) ?> · <?= e(human_size((int) $asset['size_bytes'])) ?> ·
+                                <?= e($asset['source'] === 'tts' ? 'AI narration' : ucfirst($asset['type'])) ?> · <?= e(human_size((int) $asset['size_bytes'])) ?> ·
                                 <?= e($asset['language'] ? ($languages[$asset['language']] ?? $asset['language']) : 'All languages') ?>
                             </span>
                         </div>
@@ -72,6 +76,24 @@ $action = $isNew ? '/admin/exhibits' : '/admin/exhibits/' . (int) $exhibit['id']
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>
+
+        <div class="upload stack">
+            <h3>AI narration</h3>
+            <?php if ($canNarrate): ?>
+                <p class="muted">Reads the saved title and description aloud in the chosen voice. Generating again replaces the earlier generated narration for that language.</p>
+                <div class="actions">
+                    <?php foreach ($languages as $code => $name): ?>
+                        <form method="post" action="/admin/exhibits/<?= (int) $exhibit['id'] ?>/narration" data-busy="Generating…">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="language" value="<?= e($code) ?>">
+                            <button class="btn">Generate <?= e($name) ?></button>
+                        </form>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <p class="muted">Set up a voice provider under <a href="/admin/ai">AI</a> to generate narration from the exhibit text.</p>
+            <?php endif; ?>
+        </div>
 
         <form method="post" action="/admin/exhibits/<?= (int) $exhibit['id'] ?>/media" enctype="multipart/form-data" class="upload stack">
             <?= csrf_field() ?>

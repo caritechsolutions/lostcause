@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/quiz.php';
+require_once __DIR__ . '/guide.php';
 
 const VISITOR_COOKIE = 'visitor';
 const VISITOR_LIFETIME = 43200; // 12 hours: one museum visit
@@ -145,10 +146,10 @@ function find_published_exhibit(array $museum, string $code): array
 function exhibit_text(array $museum, array $exhibit): array
 {
     $translations = exhibit_translations((int) $exhibit['id']);
-    $fallback = $translations[$museum['default_language']] ?? ['title' => '', 'description' => ''];
+    $fallback = $translations[$museum['default_language']] ?? ['title' => '', 'description' => '', 'knowledge' => ''];
     $text = $translations[ui_language()] ?? $fallback;
-    foreach (['title', 'description'] as $field) {
-        if (trim($text[$field]) === '') {
+    foreach (['title', 'description', 'knowledge'] as $field) {
+        if (trim((string) ($text[$field] ?? '')) === '') {
             $text[$field] = $fallback[$field];
         }
     }
@@ -228,6 +229,10 @@ function site_exhibit(string $code): void
         'media'     => $media,
         'hasQuiz'   => $questionCount > 0,
         'quizDone'  => $questionCount > 0 && $answeredCount >= $questionCount,
+        'guide'     => guide_available($museum),
+        'guideMic'  => guide_can_listen($museum),
+        'guideLog'  => guide_available($museum) ? guide_history($visitor, $exhibit) : [],
+        'token'     => visitor_form_token(),
         'title'     => $text['title'],
         'showLangs' => true,
     ], $visitor);

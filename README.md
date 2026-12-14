@@ -74,6 +74,10 @@ Admin
 - A QR code per exhibit and a printable sheet of all of them.
 - Settings: museum name, tour address, languages, whether visitors see an
   exhibit list, and when the quiz score is shown.
+- AI: provider keys, which provider does which job, connection tests, and
+  the visitor guide's limits and general information.
+- AI narration: one click reads an exhibit's text aloud in the chosen voice
+  and saves it as that exhibit's narration.
 
 Visitor
 - Welcome page with language choice (English, Spanish and French interface).
@@ -81,7 +85,32 @@ Visitor
 - In-page QR scanner using the device camera. Needs HTTPS.
 - Exhibit page with video, narration, text and photos.
 - Quiz, marked on the server. One answer per question per visitor.
+- Ask the guide: a typed or spoken question about the exhibit, answered
+  from the museum's approved text, shown on screen and read aloud.
 - Visitors are anonymous: a random cookie that lasts 12 hours.
+
+## AI providers
+
+| Job | What it does | Providers |
+|---|---|---|
+| Guide answers | Answers a visitor's question | OpenAI, Anthropic, any OpenAI-compatible endpoint |
+| Voice | Narration and spoken answers | ElevenLabs, OpenAI |
+| Speech input | Spoken question to text | ElevenLabs, OpenAI |
+
+Set them up under **AI** in the admin: paste a key, save, choose the
+provider for each job, then use **Load models**, **Load voices** and
+**Test**. Model names are typed or picked from the provider's own list, so
+new models need no code change.
+
+The guide is given the exhibit's description, its "Guide knowledge" field
+and the museum's general information, and is told to answer only from
+those and to say so when the answer is not there. Each question and answer
+is stored in `guide_messages`.
+
+To add a provider, add it to `AI_PROVIDERS` in `src/ai.php` and add a case
+to each of `ai_chat`, `ai_speak` and `ai_transcribe` that it supports.
+`tests/mock-ai.php` is a stand-in for all three providers for testing
+without keys.
 
 ## Demo data
 
@@ -89,8 +118,8 @@ Visitor
 curl -fsSL https://raw.githubusercontent.com/caritechsolutions/lostcause/main/install.sh | sudo DEMO_DATA=1 bash
 ```
 
-adds three published sample exhibits with pictures, a short video,
-placeholder narration and quizzes in English and Spanish. Remove them with
+adds three published sample exhibits with pictures, a short video and
+quizzes in English and Spanish. Remove them with
 `sudo php /opt/lostcause/bin/seed-demo.php --remove`; exhibits made in the
 admin are not touched.
 
@@ -99,7 +128,7 @@ admin are not touched.
 1. ~~Server, admin, exhibits, media, QR codes~~
 2. ~~Visitor app: in-page QR scanning, tour flow, quizzes~~
 3. Access codes and MikroTik hotspot: one code opens the Wi-Fi and the tour
-4. AI guide: voice or typed question in, grounded answer out as audio and text
+4. ~~AI guide: voice or typed question in, grounded answer out as audio and text~~
 5. Central cloud admin, content sync to museum servers, analytics
 
 ## Layout
@@ -108,7 +137,9 @@ admin are not touched.
 install.sh              installer and updater
 public/                 web root: index.php (front controller), assets
 src/                    lib.php (helpers), admin.php, site.php (visitor tour),
-                        quiz.php, i18n.php (visitor interface text)
+                        quiz.php, i18n.php (visitor interface text),
+                        ai.php (providers), guide.php, admin_ai.php
+tests/mock-ai.php       stand-in AI providers for testing
 views/                  page templates
 database/migrations/    numbered .sql files, applied in order
 database/demo/          media for the demo exhibits

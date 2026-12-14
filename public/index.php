@@ -6,11 +6,12 @@ declare(strict_types=1);
 require __DIR__ . '/../src/lib.php';
 require __DIR__ . '/../src/admin.php';
 require __DIR__ . '/../src/site.php';
+require __DIR__ . '/../src/admin_ai.php';
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: same-origin');
-header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'");
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $path = rawurldecode((string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'));
@@ -32,6 +33,8 @@ $routes = [
     ['GET',  '#^/e/([A-Za-z0-9]{4,16})$#',               'site_exhibit',         false],
     ['GET',  '#^/e/([A-Za-z0-9]{4,16})/quiz$#',          'site_quiz',            false],
     ['POST', '#^/e/([A-Za-z0-9]{4,16})/quiz$#',          'site_quiz_answer',     false],
+    ['POST', '#^/e/([A-Za-z0-9]{4,16})/ask$#',           'site_ask',             false],
+    ['GET',  '#^/guide/audio/(\d+)$#',                   'site_guide_audio',     false],
 
     ['GET',  '#^/admin/login$#',                         'admin_login_form',     false],
     ['POST', '#^/admin/login$#',                         'admin_login',          false],
@@ -51,6 +54,11 @@ $routes = [
     ['POST', '#^/admin/exhibits/(\d+)/questions/(\d+)$#', 'admin_question_save', true],
     ['POST', '#^/admin/exhibits/(\d+)/questions/(\d+)/delete$#', 'admin_question_delete', true],
 
+    ['POST', '#^/admin/exhibits/(\d+)/narration$#',      'admin_narration',      true],
+    ['GET',  '#^/admin/ai$#',                            'admin_ai',             true],
+    ['POST', '#^/admin/ai$#',                            'admin_ai_save',        true],
+    ['GET',  '#^/admin/ai/options$#',                    'admin_ai_options',     true],
+    ['POST', '#^/admin/ai/test$#',                       'admin_ai_test',        true],
     ['GET',  '#^/admin/account$#',                       'admin_account',        true],
     ['POST', '#^/admin/account$#',                       'admin_account_save',   true],
     ['GET',  '#^/admin/qr$#',                            'admin_qr',             true],

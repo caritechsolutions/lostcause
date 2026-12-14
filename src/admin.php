@@ -4,6 +4,7 @@ declare(strict_types=1);
 // Admin: sign-in, exhibits, media, quizzes, QR codes, museum settings.
 
 require_once __DIR__ . '/quiz.php';
+require_once __DIR__ . '/ai.php';
 
 // Uploads are accepted by detected content type, never by file extension.
 const MEDIA_TYPES = [
@@ -116,7 +117,7 @@ function find_exhibit(int $id): array
 
 function exhibit_translations(int $exhibitId): array
 {
-    $rows = q('SELECT language, title, description FROM exhibit_translations WHERE exhibit_id = ?', [$exhibitId])->fetchAll();
+    $rows = q('SELECT language, title, description, knowledge FROM exhibit_translations WHERE exhibit_id = ?', [$exhibitId])->fetchAll();
     $byLanguage = [];
     foreach ($rows as $row) {
         $byLanguage[$row['language']] = $row;
@@ -162,6 +163,7 @@ function admin_exhibit_new(): void
         'translations' => [],
         'media'        => [],
         'questions'    => [],
+        'canNarrate'   => false,
         'nav'          => 'exhibits',
     ]);
 }
@@ -177,6 +179,7 @@ function admin_exhibit_edit(string $id): void
         'translations' => exhibit_translations((int) $exhibit['id']),
         'media'        => q('SELECT * FROM media_assets WHERE exhibit_id = ? ORDER BY sort_order, id', [$exhibit['id']])->fetchAll(),
         'questions'    => quiz_questions((int) $exhibit['id'], $museum['default_language'], $museum['default_language']),
+        'canNarrate'   => ai_provider(settings((int) $museum['id']), 'speech') !== '',
         'nav'          => 'exhibits',
     ]);
 }
@@ -193,6 +196,7 @@ function admin_exhibit_save(?string $id = null): void
     $status = ($_POST['status'] ?? '') === 'published' ? 'published' : 'draft';
     $titles = (array) ($_POST['title'] ?? []);
     $descriptions = (array) ($_POST['description'] ?? []);
+    $knowledge = (array) ($_POST['knowledge'] ?? []);
 
     $defaultTitle = trim((string) ($titles[$museum['default_language']] ?? ''));
     if ($defaultTitle === '') {
@@ -214,9 +218,15 @@ function admin_exhibit_save(?string $id = null): void
     }
     foreach ($languages as $code => $name) {
         q(
-            'INSERT INTO exhibit_translations (exhibit_id, language, title, description) VALUES (?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE title = VALUES(title), description = VALUES(description)',
-            [$exhibitId, $code, mb_substr(trim((string) ($titles[$code] ?? '')), 0, 190), trim((string) ($descriptions[$code] ?? ''))]
+            'INSERT INTO exhibit_translations (exhibit_id, language, title, description, knowledge) VALUES (?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE title = VALUES(title), description = VALUES(description), knowledge = VALUES(knowledge)',
+            [
+                $exhibitId,
+                $code,
+                mb_substr(trim((string) ($titles[$code] ?? '')), 0, 190),
+                trim((string) ($descriptions[$code] ?? '')),
+                mb_substr(trim((string) ($knowledge[$code] ?? '')), 0, 8000),
+            ]
         );
     }
     $pdo->commit();

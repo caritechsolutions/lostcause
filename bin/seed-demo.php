@@ -49,14 +49,16 @@ $sample = [
 $exhibits = [
     [
         'location' => 'Demo gallery · Stop 1',
+        'knowledge' => [
+            'en' => "The gear wheel is made of cast iron and has sixteen teeth. This is a demonstration piece, not a real museum object.",
+            'es' => "La rueda dentada es de hierro fundido y tiene dieciséis dientes. Es una pieza de demostración, no un objeto real del museo.",
+        ],
         'text' => [
             'en' => ['Sugar Mill Gear Wheel', "This cast-iron gear wheel is the kind used inside a wind-powered sugar mill. As the sails turned, gears like this one passed the motion down to heavy rollers that crushed sugar cane and squeezed out its juice.\n\nThe juice was then boiled down in a nearby boiling house to make sugar and molasses."],
             'es' => ['Rueda dentada de molino azucarero', "Esta rueda dentada de hierro fundido es del tipo que se usaba dentro de un molino azucarero de viento. Al girar las aspas, engranajes como este transmitían el movimiento a pesados rodillos que trituraban la caña de azúcar y extraían su jugo.\n\nDespués, el jugo se hervía en una casa de calderas cercana para producir azúcar y melaza."],
         ],
         'media' => [
             ['gear.mp4', 'video', 'video/mp4', null, ''],
-            ['gear-en.mp3', 'audio', 'audio/mpeg', 'en', 'Narration (placeholder voice)'],
-            ['gear-es.mp3', 'audio', 'audio/mpeg', 'es', 'Narración (voz de muestra)'],
             ['gear.jpg', 'image', 'image/jpeg', null, ''],
         ],
         'quiz' => [
@@ -152,8 +154,8 @@ foreach ($exhibits as $position => $data) {
 
     foreach ($data['text'] as $language => [$title, $description]) {
         q(
-            'INSERT INTO exhibit_translations (exhibit_id, language, title, description) VALUES (?, ?, ?, ?)',
-            [$exhibitId, $language, $title, $description . "\n\n" . $sample[$language]]
+            'INSERT INTO exhibit_translations (exhibit_id, language, title, description, knowledge) VALUES (?, ?, ?, ?, ?)',
+            [$exhibitId, $language, $title, $description . "\n\n" . $sample[$language], $data['knowledge'][$language] ?? null]
         );
     }
 

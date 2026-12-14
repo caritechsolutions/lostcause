@@ -21,4 +21,12 @@ return [
         'es' => 'Español',
         'fr' => 'Français',
     ],
+
+    // AI provider addresses. Leave commented out to use the providers'
+    // normal addresses; set one to use a regional host or a test server.
+    // 'ai_endpoints' => [
+    //     'openai'     => 'https://api.openai.com/v1',
+    //     'anthropic'  => 'https://api.anthropic.com/v1',
+    //     'elevenlabs' => 'https://api.elevenlabs.io',
+    // ],
 ];

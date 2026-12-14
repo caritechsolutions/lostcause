@@ -76,7 +76,7 @@ textarea { resize: vertical; }
 
 fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; margin: 0; display: grid; gap: 1rem; min-width: 0; }
 legend { font-weight: 700; padding: 0 0.4rem; }
-.row { display: flex; flex-wrap: wrap; gap: 1rem; }
+.row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; }
 .row > label { flex: 1 1 240px; }
 .row > label.narrow { flex: 0 1 160px; }
 .checks { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
@@ -156,3 +156,9 @@ tbody tr:last-child td { border-bottom: 0; }
     .answer-row { flex-direction: column; gap: 0.5rem; }
     .answer-correct { padding-top: 0; }
 }
+.key-row { display: flex; align-items: flex-end; gap: 1rem; }
+.key-row > label:first-child { flex: 1; }
+.key-row .check { padding-bottom: 0.6rem; }
+.narrow-field { max-width: 22rem; }
+.actions { flex-wrap: wrap; }
+#ai-test-audio { width: 100%; }
