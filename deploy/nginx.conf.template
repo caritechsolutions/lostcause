@@ -5,6 +5,8 @@ server {
     __LISTEN_IPV6__
     server_name __SERVER_NAME__;
 
+    __REAL_IP__
+
     root __APP_DIR__/public;
     index index.php;
 

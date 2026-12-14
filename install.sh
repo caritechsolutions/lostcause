@@ -16,6 +16,9 @@
 #   MUSEUM_NAME     name of the museum               (default My Museum)
 #   SERVER_NAME     hostname nginx answers to        (default _ = any)
 #   MAX_UPLOAD_MB   largest media upload, in MB      (default 512)
+#   TRUSTED_PROXY   address of the reverse proxy in front of this server,
+#                   e.g. Nginx Proxy Manager. Comma-separated IPs or CIDRs.
+#                   Set it so the server sees visitors' real addresses.
 #   BRANCH          git branch to install            (default main)
 #   APP_DIR         install location                 (default /opt/lostcause)
 
@@ -26,8 +29,22 @@ BRANCH="${BRANCH:-main}"
 APP_DIR="${APP_DIR:-/opt/lostcause}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@example.com}"
 MUSEUM_NAME="${MUSEUM_NAME:-My Museum}"
+SETTINGS_FILE="${APP_DIR}/config/install.env"
+
+# Server settings are remembered between runs, so an update keeps them
+# unless a new value is passed in.
+if [ -f "$SETTINGS_FILE" ]; then
+    while IFS='=' read -r key value; do
+        case "$key" in
+            SERVER_NAME)   SERVER_NAME="${SERVER_NAME:-$value}" ;;
+            MAX_UPLOAD_MB) MAX_UPLOAD_MB="${MAX_UPLOAD_MB:-$value}" ;;
+            TRUSTED_PROXY) TRUSTED_PROXY="${TRUSTED_PROXY:-$value}" ;;
+        esac
+    done < "$SETTINGS_FILE"
+fi
 SERVER_NAME="${SERVER_NAME:-_}"
 MAX_UPLOAD_MB="${MAX_UPLOAD_MB:-512}"
+TRUSTED_PROXY="${TRUSTED_PROXY:-}"
 DB_NAME="lostcause"
 DB_USER="lostcause"
 CREDENTIALS_FILE="/root/lostcause-admin.txt"
@@ -57,6 +74,12 @@ check_system() {
     command -v apt-get >/dev/null || fail "This installer supports Ubuntu and Debian only."
     case "$MAX_UPLOAD_MB" in
         ''|*[!0-9]*) fail "MAX_UPLOAD_MB must be a whole number." ;;
+    esac
+    case "$TRUSTED_PROXY" in
+        *[!0-9a-fA-F.:/,]*) fail "TRUSTED_PROXY must be IP addresses or CIDR ranges separated by commas." ;;
+    esac
+    case "$SERVER_NAME" in
+        *[!A-Za-z0-9._*-]*) fail "SERVER_NAME must be a hostname." ;;
     esac
 }
 
@@ -153,7 +176,18 @@ configure_nginx() {
     if [ -f /proc/net/if_inet6 ]; then
         listen_v6="listen [::]:80 default_server;"
     fi
+    # Behind a reverse proxy, take the visitor's address from the header the
+    # proxy sets, but only when the request really comes from that proxy.
+    local real_ip="# No reverse proxy configured (TRUSTED_PROXY)"
+    if [ -n "$TRUSTED_PROXY" ]; then
+        real_ip="real_ip_header X-Forwarded-For;"
+        local proxy
+        for proxy in ${TRUSTED_PROXY//,/ }; do
+            real_ip="${real_ip} set_real_ip_from ${proxy};"
+        done
+    fi
     sed -e "s|__LISTEN_IPV6__|${listen_v6}|g" \
+        -e "s|__REAL_IP__|${real_ip}|g" \
         -e "s|__APP_DIR__|${APP_DIR}|g" \
         -e "s|__PHP_SOCK__|${PHP_SOCK}|g" \
         -e "s|__SERVER_NAME__|${SERVER_NAME}|g" \
@@ -164,6 +198,12 @@ configure_nginx() {
     nginx -t >/dev/null 2>&1 || { nginx -t; fail "nginx rejected the configuration."; }
     svc_enable nginx
     svc restart nginx >/dev/null
+}
+
+save_settings() {
+    printf 'SERVER_NAME=%s\nMAX_UPLOAD_MB=%s\nTRUSTED_PROXY=%s\n' \
+        "$SERVER_NAME" "$MAX_UPLOAD_MB" "$TRUSTED_PROXY" > "$SETTINGS_FILE"
+    chmod 600 "$SETTINGS_FILE"
 }
 
 migrate_database() {
@@ -199,6 +239,10 @@ summary() {
         echo " Existing admin accounts were kept."
     fi
     echo
+    if [ -n "$TRUSTED_PROXY" ]; then
+        echo " Reverse proxy trusted: ${TRUSTED_PROXY}"
+        echo
+    fi
     echo " To update later, run this installer again."
     echo "------------------------------------------------------------"
 }
@@ -211,6 +255,7 @@ main() {
     set_permissions
     configure_php
     configure_nginx
+    save_settings
     migrate_database
     create_first_admin
     summary

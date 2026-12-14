@@ -32,8 +32,27 @@ The installer prints the admin sign-in details at the end and saves them in
 | `MUSEUM_NAME` | `My Museum` | Name of the museum |
 | `SERVER_NAME` | `_` (any) | Hostname nginx answers to |
 | `MAX_UPLOAD_MB` | `512` | Largest media upload |
+| `TRUSTED_PROXY` | none | Address of a reverse proxy in front of the server (comma-separated IPs or CIDRs) |
 | `BRANCH` | `main` | Git branch to install |
 | `APP_DIR` | `/opt/lostcause` | Install location |
+
+`SERVER_NAME`, `MAX_UPLOAD_MB` and `TRUSTED_PROXY` are remembered, so an
+update keeps them unless you pass a new value.
+
+## Behind Nginx Proxy Manager
+
+Point the proxy host at this server on port 80 over `http`, let NPM hold the
+certificate, and install with NPM's address as the trusted proxy:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/caritechsolutions/lostcause/main/install.sh \
+  | sudo TRUSTED_PROXY=10.0.0.5 SERVER_NAME=tour.example.com ADMIN_EMAIL=you@example.com bash
+```
+
+Without `TRUSTED_PROXY` every request appears to come from NPM, so the
+sign-in lockout would count all users as one. Large video uploads also pass
+through NPM: if they fail, raise `client_max_body_size` in the proxy host's
+Advanced settings.
 
 ## Update
 

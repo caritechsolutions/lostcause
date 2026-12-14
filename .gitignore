@@ -1,3 +1,4 @@
 /config/config.php
 /storage/media/*
 !/storage/media/.gitkeep
+/config/install.env
