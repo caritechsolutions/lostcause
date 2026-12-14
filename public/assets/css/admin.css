@@ -162,3 +162,4 @@ tbody tr:last-child td { border-bottom: 0; }
 .narrow-field { max-width: 22rem; }
 .actions { flex-wrap: wrap; }
 #ai-test-audio { width: 100%; }
+select.picker { margin-top: 0.1rem; }

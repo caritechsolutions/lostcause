@@ -34,7 +34,7 @@ $speechProvider = $s['speech_provider'] ?? '';
     </section>
 
     <?php foreach ($jobs as $job => [$title, $help]): $current = $s[$job . '_provider'] ?? ''; ?>
-        <section class="card stack" data-job="<?= e($job) ?>">
+        <section class="card stack" data-job="<?= e($job) ?>" data-saved-provider="<?= e($current) ?>">
             <h2><?= e($title) ?></h2>
             <p class="muted"><?= e($help) ?></p>
             <div class="row">
@@ -47,25 +47,23 @@ $speechProvider = $s['speech_provider'] ?? '';
                     </select>
                 </label>
                 <label>Model
-                    <input type="text" name="<?= e($job) ?>_model" value="<?= e($s[$job . '_model'] ?? '') ?>" list="models-<?= e($job) ?>" autocomplete="off" spellcheck="false"
-                           placeholder="<?= $job === 'chat' ? 'Choose or type a model' : 'Leave empty for the provider default' ?>">
-                    <datalist id="models-<?= e($job) ?>"></datalist>
+                    <input type="text" name="<?= e($job) ?>_model" value="<?= e($s[$job . '_model'] ?? '') ?>" data-model autocomplete="off" spellcheck="false"
+                           placeholder="<?= $job === 'chat' ? 'Load models to choose, or type one' : 'Leave empty for the provider default' ?>">
                 </label>
             </div>
 
             <?php if ($job === 'speech'): ?>
                 <div class="row">
                     <label>Voice
-                        <input type="text" name="speech_voice" value="<?= e($s['speech_voice'] ?? '') ?>" list="voices" autocomplete="off" spellcheck="false" placeholder="Voice ID">
+                        <input type="text" name="speech_voice" value="<?= e($s['speech_voice'] ?? '') ?>" data-voice data-empty-label="Choose a voice" autocomplete="off" spellcheck="false" placeholder="Voice ID">
                     </label>
                     <?php foreach ($languages as $code => $name): ?>
                         <label>Voice for <?= e($name) ?>
-                            <input type="text" name="speech_voice_<?= e($code) ?>" value="<?= e($s['speech_voice_' . $code] ?? '') ?>" list="voices" autocomplete="off" spellcheck="false" placeholder="Same as above">
+                            <input type="text" name="speech_voice_<?= e($code) ?>" value="<?= e($s['speech_voice_' . $code] ?? '') ?>" data-voice data-empty-label="Same as the main voice" autocomplete="off" spellcheck="false" placeholder="Same as the main voice">
                         </label>
                     <?php endforeach; ?>
-                    <datalist id="voices"></datalist>
                 </div>
-                <p class="hint">ElevenLabs: a voice ID from your account (use "Load voices"). OpenAI: a voice name such as alloy. A language with no voice of its own uses the main voice.</p>
+                <p class="hint">ElevenLabs: click "Load voices" and choose from the list. OpenAI: type a voice name such as alloy. A language with no voice of its own uses the main voice.</p>
             <?php endif; ?>
 
             <div class="actions">

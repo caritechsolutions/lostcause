@@ -81,16 +81,52 @@
                 .catch(function () { return { ok: false, error: 'The server did not answer. Try again.' }; });
         }
 
-        function fill(list, options) {
-            list.textContent = '';
+        // Puts a dropdown under a text box. Choosing from it fills the box,
+        // and it can be reopened and changed as often as needed. The box
+        // stays editable for values that are not in the list.
+        function picker(input, options) {
+            var select = input.parentElement.querySelector('select.picker');
+            if (!select) {
+                select = document.createElement('select');
+                select.className = 'picker';
+                input.insertAdjacentElement('afterend', select);
+                select.addEventListener('change', function () { input.value = select.value; });
+                input.addEventListener('input', function () { sync(input, select); });
+            }
+            select.textContent = '';
+            var blank = document.createElement('option');
+            blank.value = '';
+            blank.textContent = input.dataset.emptyLabel || 'Choose from the list';
+            select.appendChild(blank);
             options.forEach(function (option) {
                 var element = document.createElement('option');
                 element.value = option.value;
-                if (option.label !== option.value) {
-                    element.label = option.label;
-                    element.textContent = option.label;
+                element.textContent = option.label;
+                select.appendChild(element);
+            });
+            sync(input, select);
+        }
+
+        function sync(input, select) {
+            var known = Array.prototype.some.call(select.options, function (option) { return option.value === input.value; });
+            select.value = known ? input.value : '';
+        }
+
+        function loadVoices(quiet) {
+            var request = quiet
+                ? fetch('/admin/ai/options?kind=voices').then(function (response) { return response.json(); }).catch(function () { return { ok: false }; })
+                : call('/admin/ai/options?kind=voices');
+            request.then(function (data) {
+                if (!data.ok) {
+                    if (!quiet) {
+                        report(data.error, false);
+                    }
+                    return;
                 }
-                list.appendChild(element);
+                section.querySelectorAll('[data-voice]').forEach(function (input) { picker(input, data.options); });
+                if (!quiet) {
+                    report(data.options.length + ' voices loaded. Choose one from the list under each Voice box, then save.', true);
+                }
             });
         }
 
@@ -104,23 +140,18 @@
                     report(data.error, false);
                     return;
                 }
-                fill(section.querySelector('datalist[id^="models-"]'), data.options);
-                report(data.options.length + ' models loaded. Click the Model box to choose one.', true);
+                picker(section.querySelector('[data-model]'), data.options);
+                report(data.options.length + ' models loaded. Choose one from the list under the Model box, then save.', true);
             });
         });
 
         var voices = section.querySelector('[data-load-voices]');
         if (voices) {
-            voices.addEventListener('click', function () {
-                call('/admin/ai/options?kind=voices').then(function (data) {
-                    if (!data.ok) {
-                        report(data.error, false);
-                        return;
-                    }
-                    fill(document.getElementById('voices'), data.options);
-                    report(data.options.length + ' voices loaded. Click a Voice box to choose one.', true);
-                });
-            });
+            voices.addEventListener('click', function () { loadVoices(false); });
+            // Show saved voices by name as soon as the page opens.
+            if (section.dataset.savedProvider === 'elevenlabs') {
+                loadVoices(true);
+            }
         }
 
         section.querySelector('[data-test]').addEventListener('click', function () {
