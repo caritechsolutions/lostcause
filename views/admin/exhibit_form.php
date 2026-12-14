@@ -1,0 +1,118 @@
+<?php
+$isNew = $exhibit['id'] === null;
+$action = $isNew ? '/admin/exhibits' : '/admin/exhibits/' . (int) $exhibit['id'];
+?>
+<div class="page-head">
+    <h1><?= $isNew ? 'Add exhibit' : 'Edit exhibit' ?></h1>
+    <a href="/admin">Back to exhibits</a>
+</div>
+
+<form method="post" action="<?= e($action) ?>" class="card stack">
+    <?= csrf_field() ?>
+    <div class="row">
+        <label>Location in the museum
+            <input type="text" name="location" value="<?= e($exhibit['location']) ?>" maxlength="190" placeholder="Gallery 2, east wall">
+        </label>
+        <label class="narrow">Order
+            <input type="number" name="sort_order" value="<?= (int) $exhibit['sort_order'] ?>">
+        </label>
+        <label class="narrow">Status
+            <select name="status">
+                <option value="draft" <?= $exhibit['status'] === 'draft' ? 'selected' : '' ?>>Draft</option>
+                <option value="published" <?= $exhibit['status'] === 'published' ? 'selected' : '' ?>>Published</option>
+            </select>
+        </label>
+    </div>
+
+    <?php foreach ($languages as $code => $name): $t = $translations[$code] ?? ['title' => '', 'description' => '']; ?>
+        <fieldset>
+            <legend><?= e($name) ?><?= $code === $museum['default_language'] ? ' (default)' : '' ?></legend>
+            <label>Title
+                <input type="text" name="title[<?= e($code) ?>]" value="<?= e($t['title']) ?>" maxlength="190"
+                    <?= $code === $museum['default_language'] ? 'required' : '' ?>>
+            </label>
+            <label>Description
+                <textarea name="description[<?= e($code) ?>]" rows="6"><?= e($t['description']) ?></textarea>
+            </label>
+        </fieldset>
+    <?php endforeach; ?>
+
+    <div class="actions">
+        <button class="btn btn-primary"><?= $isNew ? 'Create exhibit' : 'Save exhibit' ?></button>
+    </div>
+</form>
+
+<?php if (!$isNew): ?>
+    <section class="card stack" id="media">
+        <h2>Media</h2>
+        <?php if (!$media): ?>
+            <p class="muted">No media yet.</p>
+        <?php else: ?>
+            <ul class="media-list">
+                <?php foreach ($media as $asset): ?>
+                    <li>
+                        <?php if ($asset['type'] === 'image'): ?>
+                            <img src="<?= e(media_url($asset)) ?>" alt="" loading="lazy">
+                        <?php else: ?>
+                            <span class="media-kind"><?= e(ucfirst($asset['type'])) ?></span>
+                        <?php endif; ?>
+                        <div class="media-meta">
+                            <a href="<?= e(media_url($asset)) ?>" target="_blank" rel="noopener"><?= e($asset['caption'] ?: basename($asset['file_path'])) ?></a>
+                            <span class="muted">
+                                <?= e(ucfirst($asset['type'])) ?> · <?= e(human_size((int) $asset['size_bytes'])) ?> ·
+                                <?= e($asset['language'] ? ($languages[$asset['language']] ?? $asset['language']) : 'All languages') ?>
+                            </span>
+                        </div>
+                        <form method="post" action="/admin/exhibits/<?= (int) $exhibit['id'] ?>/media/<?= (int) $asset['id'] ?>/delete"
+                              data-confirm="Remove this file?">
+                            <?= csrf_field() ?>
+                            <button class="link danger">Remove</button>
+                        </form>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+
+        <form method="post" action="/admin/exhibits/<?= (int) $exhibit['id'] ?>/media" enctype="multipart/form-data" class="upload stack">
+            <?= csrf_field() ?>
+            <h3>Upload a file</h3>
+            <label>File
+                <input type="file" name="file" required data-max-bytes="<?= max_upload_bytes() ?>"
+                       accept="video/mp4,video/webm,image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/ogg,.m4a">
+            </label>
+            <div class="row">
+                <label>Caption
+                    <input type="text" name="caption" maxlength="255">
+                </label>
+                <label class="narrow">Shown in
+                    <select name="language">
+                        <option value="">All languages</option>
+                        <?php foreach ($languages as $code => $name): ?>
+                            <option value="<?= e($code) ?>"><?= e($name) ?> only</option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            </div>
+            <p class="flash flash-error" data-too-large hidden role="alert">That file is larger than the <?= e(human_size(max_upload_bytes())) ?> upload limit.</p>
+            <p class="muted">MP4 or WebM video, JPG, PNG or WebP images, MP3, M4A, WAV or OGG audio. Up to <?= e(human_size(max_upload_bytes())) ?> per file.</p>
+            <div class="actions"><button class="btn">Upload</button></div>
+        </form>
+    </section>
+
+    <section class="card qr-single">
+        <div>
+            <h2>QR code</h2>
+            <p class="muted">Code <code><?= e($exhibit['code']) ?></code> opens</p>
+            <p><code><?= e(public_base_url($museum) . '/e/' . $exhibit['code']) ?></code></p>
+            <p><a href="/admin/qr">Print all QR codes</a></p>
+        </div>
+        <canvas class="qr" data-qr="<?= e(public_base_url($museum) . '/e/' . $exhibit['code']) ?>" width="660" height="660"
+                aria-label="QR code for this exhibit"></canvas>
+    </section>
+
+    <form method="post" action="/admin/exhibits/<?= (int) $exhibit['id'] ?>/delete" class="danger-zone"
+          data-confirm="Delete this exhibit and all of its media? This cannot be undone.">
+        <?= csrf_field() ?>
+        <button class="link danger">Delete this exhibit</button>
+    </form>
+<?php endif; ?>
