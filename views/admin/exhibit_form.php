@@ -34,9 +34,16 @@ $action = $isNew ? '/admin/exhibits' : '/admin/exhibits/' . (int) $exhibit['id']
             <label>Description
                 <textarea name="description[<?= e($code) ?>]" rows="6"><?= e($t['description']) ?></textarea>
             </label>
+            <label>More information
+                <textarea name="more_info[<?= e($code) ?>]" rows="3" placeholder="Optional extra text for the exhibit's More Info tab"><?= e($t['more_info'] ?? '') ?></textarea>
+            </label>
             <label>Guide knowledge
                 <textarea name="knowledge[<?= e($code) ?>]" rows="3" placeholder="Extra approved facts the AI guide may use to answer questions"><?= e($t['knowledge'] ?? '') ?></textarea>
-                <span class="hint">Not shown to visitors. The guide answers only from the description and these facts.</span>
+                <span class="hint">Not shown to visitors. The guide answers only from the description, More information and these facts.</span>
+            </label>
+            <label>Suggested questions
+                <textarea name="suggestions[<?= e($code) ?>]" rows="3" placeholder="One question per line, up to four"><?= e($t['suggestions'] ?? '') ?></textarea>
+                <span class="hint">Offered as one-tap questions when a visitor asks the guide about this exhibit.</span>
             </label>
         </fieldset>
     <?php endforeach; ?>

@@ -1,71 +1,95 @@
-<main class="exhibit">
-    <?php if ($exhibit['location'] !== ''): ?><p class="location"><?= e($exhibit['location']) ?></p><?php endif; ?>
-    <h1><?= e($text['title']) ?></h1>
+<?php
+$narration = $audio[0] ?? null;
+$hero = $videos[0] ?? null;
+$heroImage = $hero ? null : ($images[0] ?? null);
+$gallery = $heroImage ? array_slice($images, 1) : $images;
+$moreVideos = array_slice($videos, 1);
+$moreAudio = array_slice($audio, 1);
+$hasMore = trim($text['more_info']) !== '' || $moreVideos || $moreAudio;
+?>
+<main class="page page-exhibit <?= $narration ? 'has-player' : '' ?>">
+    <div>
+        <h1><?= e($text['title']) ?></h1>
+        <?php if ($exhibit['location'] !== ''): ?><p class="soft"><?= e($exhibit['location']) ?></p><?php endif; ?>
+    </div>
 
-    <?php foreach ($media as $asset): if ($asset['type'] !== 'video') continue; ?>
-        <figure>
-            <video controls playsinline preload="metadata" src="<?= e(media_url($asset)) ?>"></video>
-            <?php if ($asset['caption'] !== ''): ?><figcaption><?= e($asset['caption']) ?></figcaption><?php endif; ?>
+    <?php if ($hero): ?>
+        <figure class="media">
+            <video controls playsinline preload="metadata" src="<?= e(media_url($hero)) ?>"></video>
+            <?php if ($hero['caption'] !== ''): ?><figcaption><?= e($hero['caption']) ?></figcaption><?php endif; ?>
         </figure>
-    <?php endforeach; ?>
-
-    <?php foreach ($media as $asset): if ($asset['type'] !== 'audio') continue; ?>
-        <figure>
-            <audio controls preload="metadata" src="<?= e(media_url($asset)) ?>"></audio>
-            <?php if ($asset['caption'] !== ''): ?><figcaption><?= e($asset['caption']) ?></figcaption><?php endif; ?>
+    <?php elseif ($heroImage): ?>
+        <figure class="media">
+            <img src="<?= e(media_url($heroImage)) ?>" alt="<?= e($heroImage['caption']) ?>">
+            <?php if ($heroImage['caption'] !== ''): ?><figcaption><?= e($heroImage['caption']) ?></figcaption><?php endif; ?>
         </figure>
-    <?php endforeach; ?>
-
-    <?php if (trim($text['description']) !== ''): ?>
-        <div class="description"><?= nl2br(e($text['description'])) ?></div>
     <?php endif; ?>
 
-    <?php foreach ($media as $asset): if ($asset['type'] !== 'image') continue; ?>
-        <figure>
-            <img src="<?= e(media_url($asset)) ?>" alt="<?= e($asset['caption']) ?>" loading="lazy">
-            <?php if ($asset['caption'] !== ''): ?><figcaption><?= e($asset['caption']) ?></figcaption><?php endif; ?>
-        </figure>
-    <?php endforeach; ?>
+    <div class="tabset" data-tabs>
+        <div class="tablist" role="tablist">
+            <button type="button" role="tab" aria-selected="true" aria-controls="tab-overview" id="t-overview"><?= e(t('tab_overview')) ?></button>
+            <?php if ($gallery): ?><button type="button" role="tab" aria-selected="false" aria-controls="tab-images" id="t-images"><?= e(t('tab_images')) ?></button><?php endif; ?>
+            <?php if ($hasMore): ?><button type="button" role="tab" aria-selected="false" aria-controls="tab-more" id="t-more"><?= e(t('tab_more')) ?></button><?php endif; ?>
+        </div>
 
-    <?php if ($guide): ?>
-        <section class="guide" id="guide" aria-labelledby="guide-heading"
-                 data-ask-url="/e/<?= e($exhibit['code']) ?>/ask" data-token="<?= e($token) ?>"
-                 data-thinking="<?= e(t('ask_thinking')) ?>" data-error="<?= e(t('ask_error')) ?>"
-                 data-listening="<?= e(t('ask_listening')) ?>" data-mic-denied="<?= e(t('ask_mic_denied')) ?>"
-                 data-mic-start="<?= e(t('ask_mic_start')) ?>" data-mic-stop="<?= e(t('ask_mic_stop')) ?>"
-                 data-you="<?= e(t('ask_you')) ?>" data-answer="<?= e(t('ask_answer')) ?>">
-            <h2 id="guide-heading"><?= e(t('ask_guide')) ?></h2>
-            <p class="hint"><?= e(t($guideMic ? 'ask_intro' : 'ask_intro_text')) ?></p>
-
-            <ol class="guide-log" id="guide-log" aria-live="polite">
-                <?php foreach ($guideLog as $turn): ?>
-                    <li>
-                        <p class="guide-q"><span class="who"><?= e(t('ask_you')) ?></span><?= e($turn['question']) ?></p>
-                        <p class="guide-a"><span class="who"><?= e(t('ask_answer')) ?></span><?= nl2br(e($turn['answer'])) ?></p>
-                    </li>
-                <?php endforeach; ?>
-            </ol>
-            <p class="guide-status" id="guide-status" role="status" hidden></p>
-            <audio id="guide-audio" controls preload="none" hidden></audio>
-
-            <form class="guide-form" id="guide-form">
-                <input type="text" name="question" id="guide-question" maxlength="<?= GUIDE_MAX_QUESTION_CHARS ?>" autocomplete="off"
-                       placeholder="<?= e(t('ask_placeholder')) ?>" aria-label="<?= e(t('ask_placeholder')) ?>">
-                <button class="btn btn-primary"><?= e(t('ask_send')) ?></button>
-            </form>
-            <?php if ($guideMic): ?>
-                <button type="button" class="btn btn-big" id="guide-mic" hidden><?= e(t('ask_mic_start')) ?></button>
-            <?php endif; ?>
+        <section id="tab-overview" role="tabpanel" aria-labelledby="t-overview" class="prose">
+            <?= nl2br(e($text['description'])) ?>
         </section>
-    <?php endif; ?>
 
-    <nav class="next-steps">
-        <?php if ($hasQuiz && !$quizDone): ?>
-            <a class="btn btn-primary btn-big" href="/e/<?= e($exhibit['code']) ?>/quiz"><?= e(t('take_quiz')) ?></a>
-        <?php elseif ($hasQuiz): ?>
-            <a class="btn btn-big" href="/e/<?= e($exhibit['code']) ?>/quiz"><?= e(t('quiz_done')) ?> ✓</a>
+        <?php if ($gallery): ?>
+            <section id="tab-images" role="tabpanel" aria-labelledby="t-images" class="gallery">
+                <?php foreach ($gallery as $asset): ?>
+                    <figure class="media">
+                        <img src="<?= e(media_url($asset)) ?>" alt="<?= e($asset['caption']) ?>" loading="lazy">
+                        <?php if ($asset['caption'] !== ''): ?><figcaption><?= e($asset['caption']) ?></figcaption><?php endif; ?>
+                    </figure>
+                <?php endforeach; ?>
+            </section>
         <?php endif; ?>
-        <a class="btn btn-big <?= $hasQuiz && !$quizDone ? '' : 'btn-primary' ?>" href="/scan"><?= e(t('scan_next')) ?></a>
+
+        <?php if ($hasMore): ?>
+            <section id="tab-more" role="tabpanel" aria-labelledby="t-more" class="stack">
+                <?php if (trim($text['more_info']) !== ''): ?><div class="prose"><?= nl2br(e($text['more_info'])) ?></div><?php endif; ?>
+                <?php foreach ($moreVideos as $asset): ?>
+                    <figure class="media">
+                        <video controls playsinline preload="metadata" src="<?= e(media_url($asset)) ?>"></video>
+                        <?php if ($asset['caption'] !== ''): ?><figcaption><?= e($asset['caption']) ?></figcaption><?php endif; ?>
+                    </figure>
+                <?php endforeach; ?>
+                <?php foreach ($moreAudio as $asset): ?>
+                    <figure class="media">
+                        <audio controls preload="metadata" src="<?= e(media_url($asset)) ?>"></audio>
+                        <?php if ($asset['caption'] !== ''): ?><figcaption><?= e($asset['caption']) ?></figcaption><?php endif; ?>
+                    </figure>
+                <?php endforeach; ?>
+            </section>
+        <?php endif; ?>
+    </div>
+
+    <nav class="stack-s">
+        <?php if ($guideOn): ?>
+            <a class="btn btn-brand btn-big" href="/guide?e=<?= e($exhibit['code']) ?>"><?= icon('chat') ?><span class="grow"><?= e(t('ask_guide')) ?></span><?= icon('next') ?></a>
+        <?php endif; ?>
+        <?php if ($hasQuiz): ?>
+            <a class="btn <?= $quizDone ? '' : 'btn-accent' ?> btn-big" href="/e/<?= e($exhibit['code']) ?>/quiz">
+                <?= icon($quizDone ? 'check' : 'trophy') ?><span class="grow"><?= e(t($quizDone ? 'quiz_done' : 'take_quiz')) ?></span><?= icon('next') ?>
+            </a>
+        <?php endif; ?>
+        <a class="btn btn-big" href="/scan"><?= icon('scan') ?><span class="grow"><?= e(t('scan_next')) ?></span><?= icon('next') ?></a>
     </nav>
 </main>
-<?php if ($guide): ?><script src="/assets/js/guide.js"></script><?php endif; ?>
+
+<?php if ($narration): ?>
+    <div class="player" data-player>
+        <audio preload="metadata" src="<?= e(media_url($narration)) ?>"></audio>
+        <button type="button" class="player-button" data-toggle aria-label="<?= e(t('play')) ?>"
+                data-play="<?= e(t('play')) ?>" data-pause="<?= e(t('pause')) ?>">
+            <span data-icon-play><?= icon('play', 26) ?></span><span data-icon-pause hidden><?= icon('pause', 26) ?></span>
+        </button>
+        <div class="grow">
+            <strong><?= e(t('listen_story')) ?></strong>
+            <div class="player-line"><span data-time>0:00</span><progress value="0" max="1" data-progress></progress></div>
+        </div>
+        <?= icon('headphones', 26) ?>
+    </div>
+<?php endif; ?>

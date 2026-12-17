@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700" font-family="system-ui, sans-serif">
+  <rect width="1000" height="700" fill="#f4f1ea"/>
+  <g fill="#fffdf8" stroke="#3c4a5c" stroke-width="8" stroke-linejoin="round">
+    <rect x="60" y="60" width="400" height="330"/>
+    <rect x="460" y="60" width="480" height="330"/>
+    <rect x="60" y="390" width="560" height="250"/>
+    <rect x="620" y="390" width="320" height="250"/>
+  </g>
+  <g stroke="#f4f1ea" stroke-width="12">
+    <path d="M460 190 V270"/><path d="M230 390 H320"/><path d="M700 390 H790"/><path d="M620 480 V560"/><path d="M760 640 H850"/>
+  </g>
+  <g fill="#8a94a3" font-size="30" font-weight="700" text-anchor="middle" letter-spacing="2">
+    <text x="260" y="100">GALLERY 1</text><text x="700" y="100">GALLERY 2</text><text x="340" y="430">GALLERY 3</text><text x="780" y="430">ENTRANCE</text>
+  </g>
+  <g fill="#d9d2c3"><rect x="120" y="150" width="90" height="50" rx="6"/><rect x="560" y="230" width="60" height="110" rx="6"/><rect x="200" y="520" width="140" height="50" rx="6"/></g>
+  <path d="M805 690 l-18 -26 h36z" fill="#3c4a5c"/>
+</svg>

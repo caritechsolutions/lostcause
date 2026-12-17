@@ -7,6 +7,7 @@ require __DIR__ . '/../src/lib.php';
 require __DIR__ . '/../src/admin.php';
 require __DIR__ . '/../src/site.php';
 require __DIR__ . '/../src/admin_ai.php';
+require __DIR__ . '/../src/admin_site.php';
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -27,14 +28,24 @@ if ($isAdmin) {
 // [method, pattern, handler, needs admin sign-in]
 $routes = [
     ['GET',  '#^/$#',                                    'site_home',            false],
+    ['GET',  '#^/start$#',                               'site_start',           false],
+    ['GET',  '#^/profile$#',                             'site_profile',         false],
+    ['POST', '#^/profile$#',                             'site_profile_save',    false],
     ['GET',  '#^/tour$#',                                'site_tour',            false],
+    ['GET',  '#^/nearby$#',                              'site_nearby',          false],
+    ['GET',  '#^/map$#',                                 'site_map',             false],
     ['GET',  '#^/go$#',                                  'site_go',              false],
     ['GET',  '#^/scan$#',                                'site_scan',            false],
+    ['GET',  '#^/guide$#',                               'site_guide',           false],
+    ['POST', '#^/guide/ask$#',                           'site_ask_museum',      false],
+    ['GET',  '#^/guide/audio/(\d+)$#',                   'site_guide_audio',     false],
+    ['GET',  '#^/challenge$#',                           'site_challenge',       false],
+    ['POST', '#^/challenge$#',                           'site_challenge_answer', false],
+    ['GET',  '#^/theme\.css$#',                          'site_theme_css',       false],
     ['GET',  '#^/e/([A-Za-z0-9]{4,16})$#',               'site_exhibit',         false],
     ['GET',  '#^/e/([A-Za-z0-9]{4,16})/quiz$#',          'site_quiz',            false],
     ['POST', '#^/e/([A-Za-z0-9]{4,16})/quiz$#',          'site_quiz_answer',     false],
     ['POST', '#^/e/([A-Za-z0-9]{4,16})/ask$#',           'site_ask',             false],
-    ['GET',  '#^/guide/audio/(\d+)$#',                   'site_guide_audio',     false],
 
     ['GET',  '#^/admin/login$#',                         'admin_login_form',     false],
     ['POST', '#^/admin/login$#',                         'admin_login',          false],
@@ -59,6 +70,10 @@ $routes = [
     ['POST', '#^/admin/ai$#',                            'admin_ai_save',        true],
     ['GET',  '#^/admin/ai/options$#',                    'admin_ai_options',     true],
     ['POST', '#^/admin/ai/test$#',                       'admin_ai_test',        true],
+    ['GET',  '#^/admin/map$#',                           'admin_map',            true],
+    ['POST', '#^/admin/map$#',                           'admin_map_save',       true],
+    ['POST', '#^/admin/map/plan$#',                      'admin_map_plan',       true],
+    ['GET',  '#^/admin/visitors$#',                      'admin_visitors',       true],
     ['GET',  '#^/admin/account$#',                       'admin_account',        true],
     ['POST', '#^/admin/account$#',                       'admin_account_save',   true],
     ['GET',  '#^/admin/qr$#',                            'admin_qr',             true],
@@ -88,4 +103,7 @@ foreach ($routes as [$routeMethod, $pattern, $handler, $needsLogin]) {
     exit;
 }
 
-not_found();
+if ($isAdmin) {
+    not_found();
+}
+site_not_found(site_boot());

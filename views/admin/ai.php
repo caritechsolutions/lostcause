@@ -92,6 +92,11 @@ $speechProvider = $s['speech_provider'] ?? '';
             <textarea name="guide_notes" rows="5" placeholder="Opening hours, where the café and toilets are, photography rules…"><?= e($s['guide_notes'] ?? '') ?></textarea>
             <span class="hint">The guide answers only from each exhibit's description, its "Guide knowledge", and this text. If the answer is not there, it says so.</span>
         </label>
+        <?php foreach ($languages as $code => $name): ?>
+            <label>Suggested questions on the Guide tab · <?= e($name) ?>
+                <textarea name="guide_suggestions[<?= e($code) ?>]" rows="3" placeholder="One question per line, up to four"><?= e($s['guide_suggestions_' . $code] ?? '') ?></textarea>
+            </label>
+        <?php endforeach; ?>
     </section>
 
     <div class="actions"><button class="btn btn-primary">Save AI settings</button></div>

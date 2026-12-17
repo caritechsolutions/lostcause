@@ -61,6 +61,9 @@ function admin_ai_save(): void
     $save['guide_speak'] = !empty($_POST['guide_speak']) ? '1' : '0';
     $save['guide_hourly_limit'] = (string) max(1, min(500, (int) ($_POST['guide_hourly_limit'] ?? GUIDE_DEFAULT_HOURLY_LIMIT)));
     $save['guide_notes'] = mb_substr(trim((string) ($_POST['guide_notes'] ?? '')), 0, 4000);
+    foreach (array_keys(museum_languages($museum)) as $language) {
+        $save['guide_suggestions_' . $language] = mb_substr(trim((string) ($_POST['guide_suggestions'][$language] ?? '')), 0, 1000);
+    }
 
     settings_save((int) $museum['id'], $save);
     flash('AI settings saved.');

@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <link rel="stylesheet" href="/assets/css/admin.css">
+    <link rel="stylesheet" href="/assets/css/admin.css?v=<?= (int) @filemtime(APP_ROOT . '/public/assets/css/admin.css') ?>">
 </head>
 <body>
 <header class="topbar">
@@ -16,7 +16,9 @@
     <nav>
         <a href="/admin" class="<?= $nav === 'exhibits' ? 'active' : '' ?>">Exhibits</a>
         <a href="/admin/qr" class="<?= $nav === 'qr' ? 'active' : '' ?>">QR codes</a>
+        <a href="/admin/map" class="<?= $nav === 'map' ? 'active' : '' ?>">Map</a>
         <a href="/admin/ai" class="<?= $nav === 'ai' ? 'active' : '' ?>">AI</a>
+        <a href="/admin/visitors" class="<?= $nav === 'visitors' ? 'active' : '' ?>">Visitors</a>
         <a href="/admin/settings" class="<?= $nav === 'settings' ? 'active' : '' ?>">Settings</a>
     </nav>
     <form method="post" action="/admin/logout" class="logout">
@@ -32,6 +34,6 @@
     <?= $content ?>
 </main>
 <script src="/assets/vendor/qrcode.js"></script>
-<script src="/assets/js/admin.js"></script>
+<script src="/assets/js/admin.js?v=<?= (int) @filemtime(APP_ROOT . '/public/assets/js/admin.js') ?>"></script>
 </body>
 </html>

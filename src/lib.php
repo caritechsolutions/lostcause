@@ -85,7 +85,7 @@ function redirect(string $path): never
 function not_found(): never
 {
     http_response_code(404);
-    render('site/message', ['title' => 'Not found', 'heading' => 'Not found', 'message' => 'That page does not exist.'], 'site/layout');
+    render('admin/message', ['heading' => 'Not found', 'message' => 'That page does not exist.'], 'admin/layout_bare');
     exit;
 }
 
@@ -123,11 +123,10 @@ function csrf_check(): void
     $sent = $_POST['_csrf'] ?? '';
     if (!is_string($sent) || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $sent)) {
         http_response_code(419);
-        render('site/message', [
-            'title'   => 'Session expired',
+        render('admin/message', [
             'heading' => 'Session expired',
             'message' => 'Please go back, reload the page and try again.',
-        ], 'site/layout');
+        ], 'admin/layout_bare');
         exit;
     }
 }

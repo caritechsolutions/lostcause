@@ -72,22 +72,36 @@ Admin
 - Quiz per exhibit: questions with one or several correct answers, points
   per question, text per language.
 - A QR code per exhibit and a printable sheet of all of them.
-- Settings: museum name, tour address, languages, whether visitors see an
-  exhibit list, and when the quiz score is shown.
+- Settings: museum name, tour address, languages, branding, whether
+  visitors see an exhibit list, and when the quiz score is shown.
 - AI: provider keys, which provider does which job, connection tests, and
   the visitor guide's limits and general information.
 - AI narration: one click reads an exhibit's text aloud in the chosen voice
   and saves it as that exhibit's narration.
 
 Visitor
-- Welcome page with language choice (English, Spanish and French interface).
-- Tour page: scan button, typed-code entry, progress, optional exhibit list.
-- In-page QR scanner using the device camera. Needs HTTPS.
-- Exhibit page with video, narration, text and photos.
-- Quiz, marked on the server. One answer per question per visitor.
-- Ask the guide: a typed or spoken question about the exhibit, answered
-  from the museum's approved text, shown on screen and read aloud.
-- Visitors are anonymous: a random cookie that lasts 12 hours.
+- Language screen, then an optional "Tell us about yourself" (country, age
+  group, gender), stored anonymously for the museum's statistics.
+- Explore home with four tiles and a bottom bar: Explore, Map, Guide,
+  Challenge.
+- Nearby Exhibit: suggests the next exhibit in tour order not yet visited.
+- Museum Map: a floor plan with a numbered pin per exhibit.
+- In-page QR scanner using the device camera, plus typed-code entry. Needs HTTPS.
+- Exhibit page with Overview / Images / More Info tabs and a "Listen to the
+  Story" narration player.
+- Ask the guide: a typed, suggested or spoken question about one exhibit or
+  the whole museum, answered from the museum's approved text, shown on
+  screen and read aloud.
+- Museum Challenge: every exhibit's quiz questions in one run. Each exhibit
+  also keeps its own quiz. Marked on the server, one answer per question.
+- Visitors are anonymous: a random cookie that lasts 12 hours. A visitor
+  who arrives by scanning a code with their phone camera is asked for a
+  language first and then taken to that exhibit.
+
+Branding (Admin > Settings): logo, main and accent colours, welcome and
+explore images, and the welcome and explore lines per language. Admin >
+Map uploads the floor plan and places the pins. Admin > Visitors shows
+visitor numbers, profile answers, exhibit visits and recent guide questions.
 
 ## AI providers
 
@@ -118,8 +132,10 @@ without keys.
 curl -fsSL https://raw.githubusercontent.com/caritechsolutions/lostcause/main/install.sh | sudo DEMO_DATA=1 bash
 ```
 
-adds three published sample exhibits with pictures, a short video and
-quizzes in English and Spanish. Remove them with
+adds three published sample exhibits with pictures, a short video, map
+pins, suggested guide questions and quizzes in English and Spanish. Run on
+a server that already has them, it adds whatever newer versions introduced
+and leaves the rest alone. Remove them with
 `sudo php /opt/lostcause/bin/seed-demo.php --remove`; exhibits made in the
 admin are not touched.
 
@@ -138,7 +154,9 @@ install.sh              installer and updater
 public/                 web root: index.php (front controller), assets
 src/                    lib.php (helpers), admin.php, site.php (visitor tour),
                         quiz.php, i18n.php (visitor interface text),
-                        ai.php (providers), guide.php, admin_ai.php
+                        ai.php (providers), guide.php, admin_ai.php,
+                        admin_site.php (branding, map, visitors), icons.php,
+                        countries.php
 tests/mock-ai.php       stand-in AI providers for testing
 views/                  page templates
 database/migrations/    numbered .sql files, applied in order

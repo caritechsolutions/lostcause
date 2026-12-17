@@ -1,6 +1,6 @@
 <div class="page-head"><h1>Settings</h1></div>
 
-<form method="post" action="/admin/settings" class="card stack">
+<form method="post" action="/admin/settings" enctype="multipart/form-data" class="card stack">
     <?= csrf_field() ?>
     <label>Museum name
         <input type="text" name="name" value="<?= e($museum['name']) ?>" maxlength="190" required>
@@ -27,6 +27,40 @@
             </select>
         </label>
     </fieldset>
+    <fieldset>
+        <legend>Branding</legend>
+        <div class="row">
+            <label>Main colour
+                <input type="color" name="color_brand" value="<?= e($brand['color']) ?>">
+                <span class="hint">Top bar, buttons and the Explore screen.</span>
+            </label>
+            <label>Accent colour
+                <input type="color" name="color_accent" value="<?= e($brand['accent']) ?>">
+                <span class="hint">Highlights and main action buttons.</span>
+            </label>
+        </div>
+        <?php foreach (['logo' => ['Logo', 'logo_path', 'Shown beside the museum name in the top bar. A PNG with a transparent background works best.'], 'hero_welcome' => ['Welcome image', 'hero_welcome_path', 'The large picture on the language screen.'], 'hero_explore' => ['Explore image', 'hero_explore_path', 'The picture at the top of the Explore screen.']] as $field => [$label, $setting, $help]): $current = $s[$setting] ?? ''; ?>
+            <div class="image-field">
+                <?php if ($current !== ''): ?><img src="/media/<?= e($current) ?>" alt=""><?php endif; ?>
+                <label><?= e($label) ?>
+                    <input type="file" name="<?= e($field) ?>" accept="image/jpeg,image/png,image/webp">
+                    <span class="hint"><?= e($help) ?><?= $current === '' && $field !== 'logo' ? ' A built-in illustration is used until you upload one.' : '' ?></span>
+                </label>
+                <?php if ($current !== ''): ?><label class="check"><input type="checkbox" name="<?= e($field) ?>_remove" value="1"> Remove</label><?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+        <?php foreach ($languages as $code => $name): ?>
+            <div class="row">
+                <label>Welcome line · <?= e($name) ?>
+                    <input type="text" name="tagline_welcome[<?= e($code) ?>]" value="<?= e($s['tagline_welcome_' . $code] ?? '') ?>" maxlength="200" placeholder="Leave empty for the standard line">
+                </label>
+                <label>Explore line · <?= e($name) ?>
+                    <input type="text" name="tagline_explore[<?= e($code) ?>]" value="<?= e($s['tagline_explore_' . $code] ?? '') ?>" maxlength="200" placeholder="Leave empty for the standard line">
+                </label>
+            </div>
+        <?php endforeach; ?>
+    </fieldset>
+
     <fieldset>
         <legend>Visitor tour</legend>
         <label class="check">

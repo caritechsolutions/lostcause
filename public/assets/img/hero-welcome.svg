@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7fd6"/><stop offset="1" stop-color="#bfe3f7"/></linearGradient>
+  </defs>
+  <rect width="800" height="640" fill="url(#sky)"/>
+  <g fill="#fff" opacity=".9"><ellipse cx="140" cy="120" rx="90" ry="26"/><ellipse cx="200" cy="100" rx="60" ry="22"/><ellipse cx="640" cy="170" rx="100" ry="24"/><ellipse cx="590" cy="150" rx="55" ry="20"/></g>
+  <path d="M0 470 Q200 380 420 440 T800 420 V640 H0Z" fill="#3f8f3a"/>
+  <path d="M0 520 Q250 450 520 500 T800 480 V640 H0Z" fill="#2f7a2f"/>
+  <g fill="#256428"><circle cx="90" cy="470" r="60"/><circle cx="160" cy="490" r="48"/><circle cx="700" cy="450" r="64"/><circle cx="630" cy="478" r="46"/></g>
+  <path d="M330 500 L356 250 H444 L470 500Z" fill="#b9a98c"/>
+  <path d="M356 250 H444 L436 215 Q400 196 364 215Z" fill="#7a5a3c"/>
+  <g fill="#9c8c70"><rect x="350" y="300" width="22" height="12"/><rect x="420" y="340" width="24" height="12"/><rect x="362" y="390" width="26" height="12"/><rect x="414" y="430" width="24" height="12"/><rect x="346" y="455" width="22" height="12"/></g>
+  <rect x="386" y="440" width="28" height="60" rx="14" fill="#4a3625"/>
+  <g transform="rotate(24 400 240)" stroke="#4a3625" stroke-width="7" fill="#e9dcc3" fill-opacity=".85">
+    <path d="M400 240 V70 h40 V228Z"/><path d="M400 240 H570 v40 H412Z"/><path d="M400 240 V410 h-40 V252Z"/><path d="M400 240 H230 v-40 H388Z"/>
+  </g>
+  <circle cx="400" cy="240" r="12" fill="#4a3625"/>
+</svg>

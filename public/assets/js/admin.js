@@ -172,6 +172,45 @@
         });
     });
 
+    // ---- Admin > Map: place a pin for the chosen exhibit by clicking the plan ----
+    var editor = document.getElementById('map-editor');
+    if (editor) {
+        var plan = editor.querySelector('svg.floorplan');
+        var width = Number(plan.dataset.width);
+        var height = Number(plan.dataset.height);
+
+        function setPin(id, x, y) {
+            var placed = x !== null;
+            editor.querySelector('input[name="x[' + id + ']"]').value = placed ? x.toFixed(2) : '';
+            editor.querySelector('input[name="y[' + id + ']"]').value = placed ? y.toFixed(2) : '';
+            var pin = plan.querySelector('[data-pin="' + id + '"]');
+            if (placed) {
+                pin.querySelectorAll('circle').forEach(function (c) { c.setAttribute('cx', width * x / 100); c.setAttribute('cy', height * y / 100); });
+                pin.querySelectorAll('text').forEach(function (t) { t.setAttribute('x', width * x / 100); t.setAttribute('y', height * y / 100); });
+                pin.removeAttribute('hidden');
+            } else {
+                pin.setAttribute('hidden', '');
+            }
+            editor.querySelector('[data-state="' + id + '"]').textContent = placed ? 'On the map (not saved yet)' : 'Not placed (not saved yet)';
+            editor.querySelector('[data-unpin="' + id + '"]').hidden = !placed;
+        }
+
+        plan.addEventListener('click', function (event) {
+            var picked = editor.querySelector('input[name="pick"]:checked');
+            if (!picked) {
+                return;
+            }
+            var box = plan.getBoundingClientRect();
+            var x = Math.min(100, Math.max(0, (event.clientX - box.left) / box.width * 100));
+            var y = Math.min(100, Math.max(0, (event.clientY - box.top) / box.height * 100));
+            setPin(picked.value, x, y);
+        });
+
+        editor.querySelectorAll('[data-unpin]').forEach(function (button) {
+            button.addEventListener('click', function () { setPin(button.dataset.unpin, null, null); });
+        });
+    }
+
     document.querySelectorAll('[data-print]').forEach(function (button) {
         button.addEventListener('click', function () { window.print(); });
     });

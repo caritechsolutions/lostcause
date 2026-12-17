@@ -117,7 +117,7 @@ function find_exhibit(int $id): array
 
 function exhibit_translations(int $exhibitId): array
 {
-    $rows = q('SELECT language, title, description, knowledge FROM exhibit_translations WHERE exhibit_id = ?', [$exhibitId])->fetchAll();
+    $rows = q('SELECT language, title, description, knowledge, more_info, suggestions FROM exhibit_translations WHERE exhibit_id = ?', [$exhibitId])->fetchAll();
     $byLanguage = [];
     foreach ($rows as $row) {
         $byLanguage[$row['language']] = $row;
@@ -197,6 +197,8 @@ function admin_exhibit_save(?string $id = null): void
     $titles = (array) ($_POST['title'] ?? []);
     $descriptions = (array) ($_POST['description'] ?? []);
     $knowledge = (array) ($_POST['knowledge'] ?? []);
+    $moreInfo = (array) ($_POST['more_info'] ?? []);
+    $suggestions = (array) ($_POST['suggestions'] ?? []);
 
     $defaultTitle = trim((string) ($titles[$museum['default_language']] ?? ''));
     if ($defaultTitle === '') {
@@ -218,14 +220,17 @@ function admin_exhibit_save(?string $id = null): void
     }
     foreach ($languages as $code => $name) {
         q(
-            'INSERT INTO exhibit_translations (exhibit_id, language, title, description, knowledge) VALUES (?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE title = VALUES(title), description = VALUES(description), knowledge = VALUES(knowledge)',
+            'INSERT INTO exhibit_translations (exhibit_id, language, title, description, knowledge, more_info, suggestions) VALUES (?, ?, ?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE title = VALUES(title), description = VALUES(description), knowledge = VALUES(knowledge),
+                                     more_info = VALUES(more_info), suggestions = VALUES(suggestions)',
             [
                 $exhibitId,
                 $code,
                 mb_substr(trim((string) ($titles[$code] ?? '')), 0, 190),
                 trim((string) ($descriptions[$code] ?? '')),
                 mb_substr(trim((string) ($knowledge[$code] ?? '')), 0, 8000),
+                mb_substr(trim((string) ($moreInfo[$code] ?? '')), 0, 8000),
+                mb_substr(trim((string) ($suggestions[$code] ?? '')), 0, 1000),
             ]
         );
     }
@@ -479,6 +484,9 @@ function admin_settings(): void
     $museum = current_museum();
     render('admin/settings', [
         'museum'  => $museum,
+        's'       => settings((int) $museum['id']),
+        'brand'   => brand($museum),
+        'languages' => museum_languages($museum),
         'known'   => config('languages', ['en' => 'English']),
         'enabled' => museum_languages($museum),
         'nav'     => 'settings',
@@ -517,6 +525,11 @@ function admin_settings_save(): void
         'UPDATE museums SET name = ?, public_url = ?, default_language = ?, languages = ?, show_exhibit_list = ?, score_display = ? WHERE id = ?',
         [$name, $publicUrl, $default, implode(',', $enabled), $showList, $scoreDisplay, $museum['id']]
     );
+    $brandingError = save_branding(q('SELECT * FROM museums WHERE id = ?', [$museum['id']])->fetch());
+    if ($brandingError !== null) {
+        flash('The other settings were saved, but an image was not: ' . $brandingError, 'error');
+        redirect('/admin/settings');
+    }
     flash('Settings saved.');
     redirect('/admin/settings');
 }

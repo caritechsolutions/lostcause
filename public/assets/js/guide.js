@@ -1,6 +1,6 @@
-// "Ask the guide" on an exhibit page. Sends a typed or spoken question to
-// the server, shows the answer as text, and plays it aloud when the museum
-// has a voice set up.
+// "Ask the guide". Sends a typed, suggested or spoken question to the
+// server, shows the answer as text, and plays it aloud when the museum has
+// a voice set up.
 (function () {
     'use strict';
 
@@ -10,6 +10,7 @@
     }
     var form = document.getElementById('guide-form');
     var input = document.getElementById('guide-question');
+    var send = form.querySelector('.ask-send');
     var log = document.getElementById('guide-log');
     var status = document.getElementById('guide-status');
     var player = document.getElementById('guide-audio');
@@ -50,11 +51,12 @@
 
     function setBusy(state) {
         busy = state;
-        form.querySelector('button').disabled = state;
+        send.disabled = state;
         input.disabled = state;
         if (mic) {
             mic.disabled = state;
         }
+        box.querySelectorAll('[data-suggest]').forEach(function (button) { button.disabled = state; });
     }
 
     function ask(data) {
@@ -94,9 +96,8 @@
             .then(function () { setBusy(false); });
     }
 
-    form.addEventListener('submit', function (event) {
-        event.preventDefault();
-        var question = input.value.trim();
+    function askText(question) {
+        question = question.trim();
         if (!question) {
             input.focus();
             return;
@@ -105,6 +106,15 @@
         var data = new FormData();
         data.append('question', question);
         ask(data);
+    }
+
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        askText(input.value);
+    });
+
+    box.querySelectorAll('[data-suggest]').forEach(function (button) {
+        button.addEventListener('click', function () { askText(button.textContent); });
     });
 
     // ---- spoken questions ----
@@ -140,16 +150,16 @@
                 stream.getTracks().forEach(function (track) { track.stop(); });
                 var type = recorder.mimeType || 'audio/webm';
                 recorder = null;
-                mic.textContent = text.micStart;
                 mic.classList.remove('recording');
+                mic.setAttribute('aria-label', mic.dataset.start);
                 var data = new FormData();
                 data.append('audio', new Blob(chunks, { type: type }), 'question');
                 ask(data);
             });
 
             recorder.start();
-            mic.textContent = text.micStop;
             mic.classList.add('recording');
+            mic.setAttribute('aria-label', mic.dataset.stop);
             say(text.listening);
         }).catch(function () {
             recorder = null;

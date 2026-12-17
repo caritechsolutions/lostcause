@@ -36,11 +36,6 @@ if (in_array('--remove', $argv, true)) {
     exit(0);
 }
 
-if (q('SELECT 1 FROM exhibits WHERE is_demo = 1 AND museum_id = ? LIMIT 1', [$museum['id']])->fetchColumn()) {
-    echo "Demo exhibits are already present. Use --remove to delete them.\n";
-    exit(0);
-}
-
 $sample = [
     'en' => 'This is sample content. Replace it with your own exhibit text.',
     'es' => 'Este es un contenido de muestra. Sustitúyalo por el texto de su propia pieza.',
@@ -49,6 +44,15 @@ $sample = [
 $exhibits = [
     [
         'location' => 'Demo gallery · Stop 1',
+        'pin' => [25, 45],
+        'more_info' => [
+            'en' => "Look for the sixteen teeth around the rim. Each tooth met a tooth on the next gear to pass the motion along.",
+            'es' => "Fíjese en los dieciséis dientes del borde. Cada diente encajaba con uno del engranaje siguiente para transmitir el movimiento.",
+        ],
+        'suggestions' => [
+            'en' => "What was the sugar mill used for?\nHow did the gear wheel work?\nWhat was made from the cane juice?",
+            'es' => "¿Para qué servía el molino azucarero?\n¿Cómo funcionaba la rueda dentada?\n¿Qué se obtenía del jugo de caña?",
+        ],
         'knowledge' => [
             'en' => "The gear wheel is made of cast iron and has sixteen teeth. This is a demonstration piece, not a real museum object.",
             'es' => "La rueda dentada es de hierro fundido y tiene dieciséis dientes. Es una pieza de demostración, no un objeto real del museo.",
@@ -82,6 +86,11 @@ $exhibits = [
     ],
     [
         'location' => 'Demo gallery · Stop 2',
+        'pin' => [70, 40],
+        'suggestions' => [
+            'en' => "How big was the real boat?\nHow many people sailed it?",
+            'es' => "¿Qué tamaño tenía el barco real?\n¿Cuántas personas lo tripulaban?",
+        ],
         'text' => [
             'en' => ['Fishing Boat Model', "This scale model shows a small wooden fishing boat of the kind used for day fishing close to shore. Boats like this were built by hand, with a single mast and a crew of two or three.\n\nThe model is built at a scale of 1 to 20, so every centimetre on the model stands for twenty centimetres on the real boat."],
             'es' => ['Maqueta de barco pesquero', "Esta maqueta a escala muestra un pequeño barco pesquero de madera, del tipo usado para la pesca diaria cerca de la costa. Barcos como este se construían a mano, con un solo mástil y una tripulación de dos o tres personas.\n\nLa maqueta está hecha a escala 1 a 20, de modo que cada centímetro de la maqueta equivale a veinte centímetros del barco real."],
@@ -108,6 +117,11 @@ $exhibits = [
     ],
     [
         'location' => 'Demo gallery · Stop 3',
+        'pin' => [35, 78],
+        'suggestions' => [
+            'en' => "Why does the water stay cool?\nHow was the jar made?",
+            'es' => "¿Por qué el agua se mantiene fresca?\n¿Cómo se hizo la jarra?",
+        ],
         'text' => [
             'en' => ['Clay Water Jar', "Before refrigeration, households kept drinking water in unglazed clay jars like this one. The clay is slightly porous, so a little water seeps through the wall and evaporates from the surface. That evaporation carries heat away and keeps the water inside cool.\n\nThe jar was shaped by hand and fired in a kiln."],
             'es' => ['Jarra de barro para agua', "Antes de la refrigeración, en los hogares se guardaba el agua de beber en jarras de barro sin esmaltar como esta. El barro es ligeramente poroso, por lo que un poco de agua atraviesa la pared y se evapora en la superficie. Esa evaporación se lleva el calor y mantiene fresca el agua del interior.\n\nLa jarra se modeló a mano y se coció en un horno."],
@@ -134,6 +148,53 @@ $exhibits = [
     ],
 ];
 
+$guideSuggestions = [
+    'en' => "What can I see in this museum?\nWhich exhibit should I start with?\nWhere is the fishing boat model?",
+    'es' => "¿Qué puedo ver en este museo?\n¿Por qué pieza debería empezar?\n¿Dónde está la maqueta del barco pesquero?",
+];
+$museumSettings = settings((int) $museum['id']);
+foreach ($guideSuggestions as $language => $lines) {
+    if (trim($museumSettings['guide_suggestions_' . $language] ?? '') === '') {
+        settings_save((int) $museum['id'], ['guide_suggestions_' . $language => $lines]);
+    }
+}
+
+// Demo exhibits from an earlier version are topped up with what newer
+// versions add (map pins, suggested questions, extra text) and otherwise
+// left as they are, so narration and edits are kept.
+$existing = q(
+    "SELECT e.id, e.map_x, t.title FROM exhibits e JOIN exhibit_translations t ON t.exhibit_id = e.id AND t.language = 'en'
+      WHERE e.is_demo = 1 AND e.museum_id = ?",
+    [$museum['id']]
+)->fetchAll();
+if ($existing) {
+    $byTitle = [];
+    foreach ($exhibits as $data) {
+        $byTitle[$data['text']['en'][0]] = $data;
+    }
+    $updated = 0;
+    foreach ($existing as $row) {
+        $data = $byTitle[$row['title']] ?? null;
+        if ($data === null) {
+            continue;
+        }
+        if ($row['map_x'] === null && isset($data['pin'])) {
+            q('UPDATE exhibits SET map_x = ?, map_y = ? WHERE id = ?', [$data['pin'][0], $data['pin'][1], $row['id']]);
+            $updated++;
+        }
+        foreach (['more_info', 'suggestions'] as $field) {
+            foreach ($data[$field] ?? [] as $language => $value) {
+                $updated += q(
+                    "UPDATE exhibit_translations SET {$field} = ? WHERE exhibit_id = ? AND language = ? AND ({$field} IS NULL OR {$field} = '')",
+                    [$value, $row['id'], $language]
+                )->rowCount();
+            }
+        }
+    }
+    echo "Demo exhibits are already present" . ($updated ? '; added map pins and suggested questions to them' : '') . ". Use --remove to delete them.\n";
+    exit(0);
+}
+
 // New folders and files take the owner of the media folder, so the web
 // server can manage them later from the admin.
 $owner = fileowner(media_dir());
@@ -147,15 +208,18 @@ $own = function (string $path) use ($owner, $group): void {
 
 foreach ($exhibits as $position => $data) {
     q(
-        "INSERT INTO exhibits (museum_id, code, location, sort_order, status, is_demo) VALUES (?, ?, ?, ?, 'published', 1)",
-        [$museum['id'], new_exhibit_code(), $data['location'], $position + 1]
+        "INSERT INTO exhibits (museum_id, code, location, sort_order, status, is_demo, map_x, map_y) VALUES (?, ?, ?, ?, 'published', 1, ?, ?)",
+        [$museum['id'], new_exhibit_code(), $data['location'], $position + 1, $data['pin'][0] ?? null, $data['pin'][1] ?? null]
     );
     $exhibitId = (int) db()->lastInsertId();
 
     foreach ($data['text'] as $language => [$title, $description]) {
         q(
-            'INSERT INTO exhibit_translations (exhibit_id, language, title, description, knowledge) VALUES (?, ?, ?, ?, ?)',
-            [$exhibitId, $language, $title, $description . "\n\n" . $sample[$language], $data['knowledge'][$language] ?? null]
+            'INSERT INTO exhibit_translations (exhibit_id, language, title, description, knowledge, more_info, suggestions) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [
+                $exhibitId, $language, $title, $description . "\n\n" . $sample[$language],
+                $data['knowledge'][$language] ?? null, $data['more_info'][$language] ?? null, $data['suggestions'][$language] ?? null,
+            ]
         );
     }
 
